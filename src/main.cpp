@@ -6,6 +6,7 @@
 #include "Graph_lib/Simple_window.h"
 #include "Graph_lib/Graph.h"
 #include "design.h"
+#include "main_screen.h"
 
 using namespace Graph_lib;
 
@@ -15,25 +16,15 @@ try
 
 Graph_lib::Window main_tab {screen_place, w_size_of_window, h_size_of_window,  program_name};
 
+Date local_date {};
+int count_t {};
+int count_r {};
+
+MainScreen our_main_scr{local_date, count_t, count_r};
+
+our_main_scr.attach_to(main_tab);
+
 main_tab.resizable(nullptr);
-
-//Сепараторы
-Design_Main_Screen main_design;
-
-set_line_style(main_design.high_separator, separator_pixel_count, Line_style::solid);
-set_line_style(main_design.right_separator, separator_pixel_count, Line_style::solid);
-set_line_style(main_design.upper_board, separator_pixel_count, Line_style::solid);
-set_line_style(main_design.lower_board, separator_pixel_count, Line_style::solid);
-set_line_style(main_design.left_board, separator_pixel_count, Line_style::solid);
-set_line_style(main_design.right_board, separator_pixel_count, Line_style::solid);
-
-main_tab.attach(main_design.high_separator);
-main_tab.attach(main_design.right_separator);
-main_tab.attach(main_design.upper_board);
-main_tab.attach(main_design.lower_board);
-main_tab.attach(main_design.left_board);
-main_tab.attach(main_design.right_board);
-
 
 gui_main();
 
