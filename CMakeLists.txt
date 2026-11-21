@@ -30,6 +30,7 @@ add_executable(
 
     src/design.cpp
     src/day.cpp
+    src/main_screen.cpp
 
 )
 

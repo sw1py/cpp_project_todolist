@@ -12,13 +12,13 @@ public:
     virtual ~Screen() = default;
 
     virtual void attach_to(Graph_lib::Window& win) = 0;
+    
     virtual void detach_from(Graph_lib::Window& win) = 0;
     
     virtual void refresh() = 0;
 
 protected:
 
-    Graph_lib::Window* win = nullptr;
 };
 
 
