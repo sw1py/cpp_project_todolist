@@ -31,7 +31,7 @@ add_executable(
     src/design.cpp
     src/day.cpp
     src/main_screen.cpp
-
+    src/calendar_zaglushki/month.cpp
 )
 
 # target_include_directories для ваших исходников Graph_lib оставляем

@@ -42,6 +42,8 @@ public:
 
   void put_on_top (Shape& s);  // put p on top of other shapes
 
+  // void set_fill_color()
+
 protected:
   void draw ();
 

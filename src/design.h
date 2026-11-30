@@ -2,36 +2,51 @@
 #define DESIGN
 #include <string>
 #include "Graph_lib/Graph.h"
-//ТОЧНО ПЕРЕДЕЛАТЬ
-extern Graph_lib::Point screen_place;
 
-extern const std::string program_name;
+inline constexpr int w_size {650};
+inline constexpr int h_size {550};
 
-extern int w_size_of_window;
-extern int h_size_of_window;
+namespace Style
+{
+    inline const Graph_lib::Point screen_place {100, 100};
 
-extern Graph_lib::Point highest_point_right_separator;
-extern Graph_lib::Point low_point_right_separator;
+    inline const std::string program_name {"ToDoList"};
 
-extern Graph_lib::Point left_point_high_separator;
-extern Graph_lib::Point right_point_high_separator;
+    inline constexpr int separator_pixel_count {2};
+    inline constexpr int calendar_table_pixel_count {1};
+    inline constexpr int border_pixel_count {3};
 
-extern Graph_lib::Point left_point_upper_board;
-extern Graph_lib::Point right_point_upper_board;
+    inline const Graph_lib::Point left_point_upper_board {0, 0};
+    inline const Graph_lib::Point right_point_upper_board {w_size, 0};
 
-extern Graph_lib::Point left_point_lower_board;
-extern Graph_lib::Point right_point_lower_board;
+    inline const Graph_lib::Point left_point_lower_board {0, h_size};
+    inline const Graph_lib::Point right_point_lower_board {w_size, h_size};
 
-extern Graph_lib::Point high_point_left_board;
-extern Graph_lib::Point low_point_left_board;
+    inline const Graph_lib::Point high_point_left_board {0, 0};
+    inline const Graph_lib::Point low_point_left_board {0, h_size};
 
-extern Graph_lib::Point high_point_right_board;
-extern Graph_lib::Point low_point_right_board;
+    inline const Graph_lib::Point high_point_right_board {w_size, 0};
+    inline const Graph_lib::Point low_point_right_board {w_size, h_size};
+
+}
+
+namespace MSStyle
+{
+    inline constexpr int high_shift {25};
+    inline constexpr int right_shift {150}; 
+    inline constexpr int low_shift {25};
+    inline constexpr int calendar_high_shift {};
+    
+    inline const Graph_lib::Point left_point_low_separator {0, h_size - low_shift};
+    inline const Graph_lib::Point right_point_low_separator {w_size - right_shift, h_size - low_shift};
+
+    inline const Graph_lib::Point highest_point_right_separator {w_size - right_shift, 0};
+    inline const Graph_lib::Point low_point_right_separator {w_size - right_shift, h_size};
+
+    inline const Graph_lib::Point left_point_high_separator {0, high_shift};
+    inline const Graph_lib::Point right_point_high_separator {w_size - right_shift, high_shift};
+}
 
 void set_line_style(Graph_lib::Line& line, int count_of_pixel, Graph_lib::Line_style::Line_style_type any);
-
-extern int separator_pixel_count;
-extern int calendar_table_pixel_count;
-
 
 #endif
