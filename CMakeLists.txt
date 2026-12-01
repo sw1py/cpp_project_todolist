@@ -42,6 +42,7 @@ add_executable(
     src/backend/Note.cpp
     src/backend/Task.cpp
     src/backend/storage.cpp
+    src/calendar_zaglushki/month.cpp
 )
 
 # target_include_directories для ваших исходников Graph_lib оставляем
