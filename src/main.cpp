@@ -14,13 +14,15 @@ int main()
 try
 {
 
-Graph_lib::Window main_tab {screen_place, w_size_of_window, h_size_of_window,  program_name};
+Graph_lib::Window main_tab {Style::screen_place, w_size, h_size, Style::program_name};
 
-Date local_date {};
+
+
+Date local_date {28, 1, "November"};
 int count_t {};
 int count_r {};
 
-MainScreen our_main_scr{local_date, count_t, count_r};
+MainScreen our_main_scr {local_date, count_t, count_r};
 
 our_main_scr.attach_to(main_tab);
 
