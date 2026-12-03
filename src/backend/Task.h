@@ -34,6 +34,11 @@ private:
     Deadline deadline;
 };
 
+Task* find_task_by_id(std::vector<Task>& tasks, int id);
+
+std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
+                                 unsigned int limit, const Deadline& now);
+
 bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
               const std::string& description, const std::string& created_date);
 

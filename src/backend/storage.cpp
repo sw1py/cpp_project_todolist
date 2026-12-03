@@ -2,6 +2,7 @@
 #include "json.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -61,7 +62,7 @@ static bool write_save_file(const std::filesystem::path& filename, const std::st
     std::filesystem::path temporary_directory;
     std::error_code error;
     // Отдельная папка резервирует место для черновика этого сохранения.
-    for (unsigned int suffix = 0; ; ++suffix)
+    for (std::size_t suffix = 0; ; ++suffix)
     {
         temporary_directory = filename;
         temporary_directory += ".tmp-" + std::to_string(suffix);
