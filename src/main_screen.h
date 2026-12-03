@@ -5,12 +5,11 @@
 #include "Graph_lib/Graph.h"
 #include "design.h"
 #include "day.h"
-#include "graphmonth.h"
 
 class MainScreen : public Screen
 {
 public:  
-    MainScreen(Date ld, int num_t, int num_r);    
+    MainScreen(Date ld, int num_t, int num_r);
     
     void attach_to(Graph_lib::Window& win) override;
     void detach_from(Graph_lib::Window& win) override;
