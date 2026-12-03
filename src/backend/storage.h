@@ -15,4 +15,21 @@ bool save_data(const std::string& filename, const std::vector<Note>& notes,
 bool load_data(const std::string& filename, std::vector<Note>& notes,
                std::vector<Task>& tasks, int& next_id);
 
+struct AppData
+{
+    std::vector<Note> notes;
+    std::vector<Task> tasks;
+    int next_id = 1;
+
+    bool save(const std::string& filename) const
+    {
+        return save_data(filename, notes, tasks, next_id);
+    }
+
+    bool load(const std::string& filename)
+    {
+        return load_data(filename, notes, tasks, next_id);
+    }
+};
+
 #endif

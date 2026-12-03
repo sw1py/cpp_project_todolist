@@ -1,6 +1,7 @@
 #include "Task.h"
 
 #include <limits>
+#include <algorithm>
 
 Task::Task(const std::string& task_name, const std::string& task_description,
            int task_id, const std::string& creation_date)
@@ -36,6 +37,71 @@ void Task::set_deadline(const std::string& date, const std::string& time)
 const Deadline& Task::get_deadline() const
 {
     return deadline;
+}
+
+Task* find_task_by_id(std::vector<Task>& tasks, int id)
+{
+    if (id <= 0)
+    {
+        return nullptr;
+    }
+
+    for (Task& task : tasks)
+    {
+        if (task.get_id() == id)
+        {
+            return &task;
+        }
+    }
+
+    return nullptr;
+}
+
+std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
+                                 unsigned int limit, const Deadline& now)
+{
+    // 05.12.2026 09:00 превращаются в "2026120509:00".
+    auto key = [](const Deadline& deadline)
+    {
+        return deadline.date.substr(6, 4) +  // год
+               deadline.date.substr(3, 2) +  // месяц
+               deadline.date.substr(0, 2) +  // день
+               deadline.time;
+    };
+
+    std::vector<Task> result;
+
+    if (now.date.size() != 10 || now.time.size() != 5)
+    {
+        return result;
+    }
+
+    const std::string now_key = key(now);
+
+    for (const Task& task : tasks)
+    {
+        const Deadline& deadline = task.get_deadline();
+
+        if (!task.is_done() && task.get_id() > 0 &&
+            deadline.date.size() == 10 && deadline.time.size() == 5 &&
+            key(deadline) >= now_key)
+        {
+            result.push_back(task);
+        }
+    }
+
+    std::stable_sort(result.begin(), result.end(),
+        [&key](const Task& a, const Task& b)
+        {
+            return key(a.get_deadline()) < key(b.get_deadline());
+        });
+
+    while (result.size() > limit)
+    {
+        result.pop_back();
+    }
+
+    return result;
 }
 
 bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
