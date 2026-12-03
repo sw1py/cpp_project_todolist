@@ -1,15 +1,10 @@
-#ifndef TASK_H
+#ifndef TASK_H // Проверка, что заголовок ещё не подключён.
 #define TASK_H
 
 #include <string>
 #include <vector>
 #include "Note.h"
-
-struct Deadline
-{
-    std::string date;
-    std::string time;
-};
+#include "deadlines.h"
 
 class Task : public Note
 {
@@ -23,8 +18,11 @@ public:
 
     void mark_undone();
 
-    // Пустая дата убирает дедлайн полностью. Если передать в date пустую строку "", то метод очистит оба поля дедлайна
-    void set_deadline(const std::string& date, const std::string& time);
+    // Две пустые строки снимают срок. При ошибке возвращает false и сохраняет старый срок.
+    bool set_deadline(const std::string& date, const std::string& time);
+
+    // Очищает дату и время дедлайна.
+    void remove_deadline();
 
     // task.get_deadline().date.empty() вернёт true, если дедлайн не задан.
     const Deadline& get_deadline() const;

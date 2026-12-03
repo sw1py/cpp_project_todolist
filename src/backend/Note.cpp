@@ -1,4 +1,5 @@
 #include "Note.h"
+#include "date.h"
 
 #include <limits>
 
@@ -28,20 +29,57 @@ std::string Note::get_created_date() const
     return created_date;
 }
 
-void Note::set_title(const std::string& new_title)
+bool Note::set_title(const std::string& new_title)
 {
+    if (!is_valid_title(new_title)) // Проверка, что заголовок содержит текст и не обрывается нулевым символом.
+    {
+        return false;
+    }
+
     title = new_title;
+    return true;
 }
 
-void Note::set_description(const std::string& new_description)
+bool Note::set_description(const std::string& new_description)
 {
+    if (!is_valid_text(new_description)) // Проверка, что описание не обрывается нулевым символом.
+    {
+        return false;
+    }
+
     description = new_description;
+    return true;
+}
+
+bool is_valid_text(const std::string& text)
+{
+    // Нулевой символ заставит виджеты, принимающие const char*, обрезать текст.
+    return text.find('\0') == std::string::npos;
+}
+
+bool is_valid_title(const std::string& title)
+{
+    // Проверка, что заголовок содержит видимый текст и в нём нет нулевого символа.
+    return title.find_first_not_of(" \t\r\n\v\f") != std::string::npos && is_valid_text(title);
+}
+
+bool is_valid_creation_date(const std::string& date)
+{
+    new_Date parsed;
+    // Проверка, что дата либо пуста, либо существует в календаре и записана как ДД.ММ.ГГГГ.
+    return date.empty() || date_from_string(date, parsed);
 }
 
 bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
               const std::string& description, const std::string& created_date)
 {
-    if (next_id < 1 || next_id == std::numeric_limits<int>::max()) // Инклюднул либу только ради того чтобы не делать магических констант
+    if (next_id < 1 || next_id == std::numeric_limits<int>::max()) // Проверка, что счётчик можно увеличить.
+    {
+        return false;
+    }
+
+    if (!is_valid_title(title) || !is_valid_text(description) ||
+        !is_valid_creation_date(created_date)) // Проверка полей новой заметки.
     {
         return false;
     }
@@ -53,14 +91,14 @@ bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
 
 bool remove_note(std::vector<Note>& notes, int id)
 {
-    if (id <= 0)
+    if (id <= 0) // Проверка, что передан назначенный ID.
     {
         return false;
     }
 
-    for (auto it = notes.begin(); it != notes.end(); ++it)
+    for (auto it = notes.begin(); it != notes.end(); ++it) // Поиск до конца списка заметок.
     {
-        if (it->get_id() == id)
+        if (it->get_id() == id) // Проверка совпадения ID.
         {
             notes.erase(it);
             return true;
@@ -73,9 +111,9 @@ bool remove_note(std::vector<Note>& notes, int id)
 std::vector<Note> notes_created_on(const std::vector<Note>& notes, const std::string& date)
 {
     std::vector<Note> result;
-    for (const Note& note : notes)
+    for (const Note& note : notes) // Просматриваем все заметки за один проход.
     {
-        if (note.get_created_date() == date)
+        if (note.get_created_date() == date) // Проверка совпадения даты создания с выбранным днём.
         {
             result.push_back(note);
         }

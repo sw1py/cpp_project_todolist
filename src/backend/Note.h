@@ -1,4 +1,4 @@
-#ifndef NOTE_H
+#ifndef NOTE_H // Проверка, что заголовок ещё не подключён.
 #define NOTE_H
 
 #include <string>
@@ -7,7 +7,7 @@
 class Note
 {
 public:
-    // Эвелина должна заменить заглушку на реальную дату
+    // Для новой записи можно передать дату создания через date_to_string(today()).
     Note(const std::string& note_name, const std::string& note_description,
          int note_id = 0, const std::string& creation_date = "");
 
@@ -21,9 +21,9 @@ public:
 
     std::string get_created_date() const;
 
-    void set_title(const std::string& new_title);
+    bool set_title(const std::string& new_title);
 
-    void set_description(const std::string& new_description);
+    bool set_description(const std::string& new_description);
 
 private:
     int id;
@@ -31,6 +31,10 @@ private:
     std::string description;
     std::string created_date;
 };
+
+bool is_valid_text(const std::string& text);
+bool is_valid_title(const std::string& title);
+bool is_valid_creation_date(const std::string& date);
 
 bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
               const std::string& description, const std::string& created_date);

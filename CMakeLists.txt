@@ -38,11 +38,13 @@ add_executable(
     src/design.cpp
     src/day.cpp
     src/main_screen.cpp
+    src/calendar_zaglushki/month.cpp
 
     src/backend/Note.cpp
     src/backend/Task.cpp
     src/backend/storage.cpp
-    src/calendar_zaglushki/month.cpp
+    src/backend/date.cpp
+    src/backend/deadlines.cpp
 )
 
 # target_include_directories для ваших исходников Graph_lib оставляем
