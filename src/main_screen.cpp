@@ -113,3 +113,4 @@ void MainScreen::refresh()
     attach_to();
     std::cout << "gavno" << std::endl;
 }
+

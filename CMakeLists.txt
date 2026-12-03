@@ -6,17 +6,24 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_compile_options(-Wall -Wextra)
+if(MSVC)
+    add_compile_options(/W4)
+else()
+    add_compile_options(-Wall -Wextra)
+endif()
 
-# 1. Указываем CMake, где лежит корень FLTK (обратите внимание: без \bin в конце)
-# Используем прямые слеши (/) для совместимости.
-# Лучше задать FLTK_DIR — это надёжнее для find_package(FLTK CONFIG),
-# но CMAKE_PREFIX_PATH тоже работает, если путь корректен.
-set(CMAKE_PREFIX_PATH "c:/FLTK_install")
-set(FLTK_DIR "c:/FLTK_install" CACHE FILEPATH "FLTK install root")
+if(WIN32)
+    list(APPEND CMAKE_PREFIX_PATH "C:/FLTK_install")
+endif()
 
-# 2. Ищем FLTK в режиме CONFIG (это заставит CMake искать FLTKConfig.cmake)
-find_package(FLTK CONFIG REQUIRED)
+find_package(FLTK CONFIG QUIET)
+if(NOT TARGET fltk::fltk OR NOT TARGET fltk::images)
+    # Некоторые установки предоставляют только заголовки и библиотеки FLTK.
+    set(FLTK_SKIP_OPENGL TRUE)
+    set(FLTK_SKIP_FORMS TRUE)
+    set(FLTK_SKIP_FLUID TRUE)
+    find_package(FLTK MODULE REQUIRED)
+endif()
 
 set(TARGET "checker_board")
 
@@ -41,17 +48,12 @@ target_include_directories(${TARGET} PRIVATE
     ${CMAKE_SOURCE_DIR}/src
 )
 
-# 3. Линкуем с современной целью fltk::fltk
-# Она автоматически добавит нужные include-директории,
-# а также сама подтянет fltk_jpeg, fltk_png, fltk_z и gdiplus на Windows.
-# ВАЖНО: fltk::png, fltk::jpeg, fltk::z НЕ нужно указывать вручную —
-# они автоматически линкуются через fltk::images. Явное указание
-# может привести к ошибкам конфигурации, если эти цели не экспортируются.
-target_link_libraries(${TARGET} PRIVATE
-    fltk::fltk
-    fltk::images      # <-- Правильное имя для библиотеки изображений
-    # fltk::gl        # <-- Раскомментируйте ТОЛЬКО если реально используете OpenGL
-)
+if(TARGET fltk::fltk AND TARGET fltk::images)
+    target_link_libraries(${TARGET} PRIVATE fltk::fltk fltk::images)
+else()
+    target_include_directories(${TARGET} PRIVATE ${FLTK_INCLUDE_DIR})
+    target_link_libraries(${TARGET} PRIVATE ${FLTK_LIBRARIES})
+endif()
 
 # Копирование ресурсов. Учтите: этот блок копирует ВСЁ содержимое
 # исходной папки (включая .cpp, .h, CMakeLists.txt) в build-папку.
