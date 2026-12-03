@@ -6,14 +6,15 @@
 #include "design.h"
 #include "day.h"
 #include "graphmonth.h"
+#include "dead_graph.h"
 
 class MainScreen : public Screen
 {
 public:  
-    MainScreen(Date ld, int num_t, int num_r);    
+    MainScreen(Graph_lib::Window& window, Date ld, int num_t, int num_r, RightPanel& right_panel, GraphMonth& our_month);    
     
-    void attach_to(Graph_lib::Window& win) override;
-    void detach_from(Graph_lib::Window& win) override;
+    void attach_to() override;
+    void detach_from() override;
 
     void refresh() override;
 
@@ -27,16 +28,22 @@ public:
 
     void set_date(const Date& date);
 
-protected:
-    
-    Graph_lib::Vector_ref<Day*> days;
+    void change_another_dl_count(int new_dl_count);
 
-private:   
+protected:
+
+private:
+    
+    
+    Graph_lib::Window& window_ref;
 
     Date local_date;
     
     int number_of_tasks;
     int number_of_records;
+
+    RightPanel& my_panel;
+    GraphMonth& our_month_graph;
 
     Graph_lib::Line right_separator;
     Graph_lib::Line high_separator;

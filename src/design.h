@@ -32,10 +32,11 @@ namespace Style
 
 namespace MSStyle
 {
-    inline constexpr int high_shift {25};
+    inline constexpr int high_shift {15};
     inline constexpr int right_shift {150}; 
-    inline constexpr int low_shift {25};
-    inline constexpr int calendar_high_shift {};
+    inline constexpr int low_shift {15};
+    inline constexpr int h_deadline {55};
+    inline constexpr int w_deadline {150};
     
     inline const Graph_lib::Point left_point_low_separator {0, h_size - low_shift};
     inline const Graph_lib::Point right_point_low_separator {w_size - right_shift, h_size - low_shift};
@@ -45,6 +46,21 @@ namespace MSStyle
 
     inline const Graph_lib::Point left_point_high_separator {0, high_shift};
     inline const Graph_lib::Point right_point_high_separator {w_size - right_shift, high_shift};
+
+    inline const Graph_lib::Point first_design_point {500, 275};
+
+}
+
+namespace CalStyle
+{
+    inline constexpr int calendar_high_shift {80};
+    
+    inline constexpr int day_h {65};
+    inline constexpr int day_w {70};
+    inline constexpr int w_lt_first_day {10};
+    inline constexpr int h_lt_first_day {145};
+
+    inline const Graph_lib::Point lt_first_day {w_lt_first_day, h_lt_first_day};
 }
 
 void set_line_style(Graph_lib::Line& line, int count_of_pixel, Graph_lib::Line_style::Line_style_type any);

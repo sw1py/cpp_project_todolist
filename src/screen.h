@@ -11,9 +11,9 @@ public:
     
     virtual ~Screen() = default;
 
-    virtual void attach_to(Graph_lib::Window& win) = 0;
+    virtual void attach_to() = 0;
     
-    virtual void detach_from(Graph_lib::Window& win) = 0;
+    virtual void detach_from() = 0;
     
     virtual void refresh() = 0;
 

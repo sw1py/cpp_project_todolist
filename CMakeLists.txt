@@ -32,6 +32,8 @@ add_executable(
     src/day.cpp
     src/main_screen.cpp
     src/calendar_zaglushki/month.cpp
+    src/dead_graph.cpp
+    src/graphmonth.cpp
 )
 
 # target_include_directories для ваших исходников Graph_lib оставляем
