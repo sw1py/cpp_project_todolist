@@ -19,7 +19,7 @@ void Calendar::prev_month()
 
 bool Calendar::go_to(int year, int month)
 {
-    if (days_in_month(year, month) == 0) // Проверка, что указанные месяц и год существуют.
+    if (days_in_month(year, month) == 0)
     {
         return false;
     }
@@ -32,7 +32,7 @@ bool Calendar::go_to(int year, int month)
 void Calendar::go_today()
 {
     const new_Date current = today();
-    if (select(current)) // Проверка, что календарь смог выбрать системную дату.
+    if (select(current))
     {
         go_to(current.year, current.month);
     }
@@ -40,7 +40,7 @@ void Calendar::go_today()
 
 bool Calendar::select(const new_Date &d)
 {
-    if (!is_valid(d)) // Проверка, что выбранный день существует в календаре.
+    if (!is_valid(d))
     {
         return false;
     }

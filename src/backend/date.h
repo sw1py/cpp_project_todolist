@@ -1,4 +1,4 @@
-#ifndef DATE_H // Проверка, что заголовок ещё не подключён.
+#ifndef DATE_H 
 #define DATE_H
 
 #include <string>
@@ -15,15 +15,13 @@ bool operator!=(const new_Date &a, const new_Date &b);
 bool operator<(const new_Date &a, const new_Date &b);
 
 bool is_leap_year(int year);
-int days_in_month(int year, int month); // 0 при некорректном годе или месяце.
+int days_in_month(int year, int month);
 bool is_valid(const new_Date &d);
 
-new_Date today(); // Возвращает {0, 0, 0}, если системная дата недоступна.
+new_Date today(); // возвращает {0, 0, 0}, если системная дата недоступна
 
-// От 0 (понедельник) до 6 (воскресенье). Для неверной даты возвращает -1.
 int weekday(const new_Date &d);
 
-// От 1 (понедельник) до 7 (воскресенье). 0 при некорректном годе или месяце.
 int first_weekday(int year, int month);
 
 struct MonthInfo
@@ -32,16 +30,14 @@ struct MonthInfo
     int first_weekday = 0; // 1 — понедельник, ..., 7 — воскресенье
 };
 
-// Если год или месяц некорректны, оба поля равны 0.
 MonthInfo month_info(int year, int month);
 
-// Возвращает {0, 0, 0} при неверной дате или выходе за диапазон лет.
 new_Date add_months(const new_Date &d, int n);
-// Для неверной даты выбрасывает std::invalid_argument.
+
 int days_between(const new_Date &a, const new_Date &b);
 
-std::string date_to_string(const new_Date &d); // ДД.ММ.ГГГГ. Для неверной даты возвращает "".
-// Принимает дату в формате ДД.ММ.ГГГГ и записывает её в out при успехе.
+std::string date_to_string(const new_Date &d); // дд.мм.гггг
+
 bool date_from_string(const std::string &s, new_Date &out);
 
 const char *month_name(int month); // 1..12
