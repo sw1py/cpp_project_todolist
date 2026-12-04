@@ -1,4 +1,4 @@
-#ifndef TODOLIST_STORAGE_H // Проверка, что заголовок ещё не подключён.
+#ifndef TODOLIST_STORAGE_H
 #define TODOLIST_STORAGE_H
 
 #include "Note.h"

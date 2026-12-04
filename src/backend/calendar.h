@@ -14,11 +14,11 @@ public:
     // кнопки "<", ">" и "Сегодня"
     void next_month();
     void prev_month();
-    bool go_to(int year, int month); // false для неверного года или месяца.
+    bool go_to(int year, int month); // false для неверного года или месяца
     void go_today();
 
     // выбор дня и его возвращение
-    bool select(const new_Date &d); // false для неверной даты.
+    bool select(const new_Date &d); // false для неверной даты
     const new_Date &selected() const { return selected_; }
 
 private:
