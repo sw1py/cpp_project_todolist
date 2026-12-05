@@ -10,7 +10,7 @@ class Task : public Note
 {
 public:
     Task(const std::string& task_name, const std::string& task_description,
-         int task_id = 0, const std::string& creation_date = "");
+         int task_id = 0, const std::string& creation_date = "", const std::string& scheduled_date = "");
 
     bool is_done() const;
 
@@ -38,7 +38,8 @@ std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
                                  unsigned int limit, const Deadline& now);
 
 bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
-              const std::string& description, const std::string& created_date);
+              const std::string& description, const std::string& created_date,
+              const std::string& scheduled_date = "");
 
 bool remove_task(std::vector<Task>& tasks, int id);
 

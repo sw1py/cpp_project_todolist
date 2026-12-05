@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(Seminar12 LANGUAGES CXX)
+project(todolist LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,7 +25,7 @@ if(NOT TARGET fltk::fltk OR NOT TARGET fltk::images)
     find_package(FLTK MODULE REQUIRED)
 endif()
 
-set(TARGET "checker_board")
+set(TARGET "todolist")
 
 add_executable(
     ${TARGET}
@@ -34,13 +34,19 @@ add_executable(
     src/Graph_lib/Graph.cpp
     src/Graph_lib/GUI.cpp
     src/Graph_lib/Window.cpp
+    src/Graph_lib/Gui_extensions.cpp
 
-    src/design.cpp
     src/day.cpp
     src/main_screen.cpp
-    src/calendar_zaglushki/month.cpp
+    src/gui_storage.cpp
     src/dead_graph.cpp
     src/graphmonth.cpp
+
+    src/backend/storage.cpp
+    src/backend/Note.cpp
+    src/backend/Task.cpp
+    src/backend/date.cpp
+    src/backend/deadlines.cpp
 )
 
 # target_include_directories для ваших исходников Graph_lib оставляем

@@ -4,8 +4,9 @@
 #include <limits>
 
 Note::Note(const std::string& note_name, const std::string& note_description,
-           int note_id, const std::string& creation_date)
-    : id(note_id), title(note_name), description(note_description), created_date(creation_date)
+           int note_id, const std::string& creation_date, const std::string& scheduled_date)
+    : id(note_id), title(note_name), description(note_description), created_date(creation_date),
+      scheduled_date(scheduled_date)
 {
 }
 
@@ -27,6 +28,11 @@ std::string Note::get_description() const
 std::string Note::get_created_date() const
 {
     return created_date;
+}
+
+std::string Note::get_scheduled_date() const
+{
+    return scheduled_date;
 }
 
 bool Note::set_title(const std::string& new_title)
@@ -71,7 +77,8 @@ bool is_valid_creation_date(const std::string& date)
 }
 
 bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
-              const std::string& description, const std::string& created_date)
+              const std::string& description, const std::string& created_date,
+              const std::string& scheduled_date)
 {
     if (next_id < 1 || next_id == std::numeric_limits<int>::max()) // Проверка, что счётчик можно увеличить.
     {
@@ -79,12 +86,13 @@ bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
     }
 
     if (!is_valid_title(title) || !is_valid_text(description) ||
-        !is_valid_creation_date(created_date)) // Проверка полей новой заметки.
+        !is_valid_creation_date(created_date) ||
+        !is_valid_creation_date(scheduled_date)) // Проверка полей новой заметки.
     {
         return false;
     }
 
-    notes.emplace_back(title, description, next_id, created_date);
+    notes.emplace_back(title, description, next_id, created_date, scheduled_date);
     ++next_id;
     return true;
 }

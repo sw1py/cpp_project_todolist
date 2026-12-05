@@ -1,41 +1,59 @@
 #include "dead_graph.h"
-#include <iostream>
 
-DeadlButton::DeadlButton(Graph_lib::Point xy, const int w,const int h, const std::string& deadline, int dn):
-Graph_lib::Button(xy, w, h, deadline, &DeadlButton::callback_dl), deadline_number(dn)
-{}
-
-void DeadlButton::callback_dl(Graph_lib::Address pw, Graph_lib::Address ptr)
+namespace
 {
-    Graph_lib::reference_to<DeadlButton>(ptr).on_click_dl();
+    constexpr int deadline_top = 162;
+    constexpr int row_height = 57;
 }
 
-void DeadlButton::on_click_dl()
+DeadlButton::DeadlButton(Graph_lib::Point position, const std::function<void(int)>& open_entry)
+    : ActionButton(position, Style::sidebar_width, row_height - 6, "",
+                   [this, open_entry] { open_entry(id); })
 {
-    std::cout << deadline_number;
 }
 
-int RightPanel::get_number_deadline()
+void DeadlButton::show_task(const Task& task)
 {
-    return count_of_deadline;
+    id = task.get_id();
+    const std::string title = task.get_title();
+    const Deadline& deadline = task.get_deadline();
+    set_text("  " + title + "\n  " + deadline.date + "  " + deadline.time);
+    set_tooltip(title);
 }
 
-RightPanel::RightPanel(int num_dead):
-count_of_deadline(num_dead)
+void RightPanel::attach(Graph_lib::Window& window, const std::function<void(int)>& open_entry)
 {
-    for (int i = 0; i < count_of_deadline; ++i)
-    {   
-        Graph_lib::Point shift {0, i * MSStyle::h_deadline};
-        DeadlButton* db
-        {   
-            new DeadlButton {MSStyle::first_design_point + shift, MSStyle::w_deadline, MSStyle::h_deadline, "GAVNOO", i }
-        };
-        right_panel.push_back(db);
+    const int x = Style::sidebar_x;
+    const int width = Style::sidebar_width;
+    date_text = &Graph_lib::label(x, 24, width, 30, "", 16, Graph_lib::Font::helvetica_bold);
+    task_count_text = &Graph_lib::label(x, 61, width, 25, "");
+    Graph_lib::label(x, 123, width, 29, "Ближайшие дедлайны", 16, Graph_lib::Font::helvetica_bold);
+    empty_text = &Graph_lib::label(x, deadline_top, width, 32, "Нет ближайших дедлайнов");
+    for (int row = 0; row < limit; ++row)
+    {
+        auto* button = new DeadlButton{{x, deadline_top + row * row_height}, open_entry};
+        buttons.push_back(button);
+        button->attach(window);
+        button->align_text_left();
     }
 }
 
-void RightPanel::set_number_deadline(int count_dl)
+void RightPanel::refresh(std::size_t task_count, const std::string& today, const std::vector<Task>& upcoming)
 {
-    count_of_deadline = count_dl;
-}
+    date_text->set_text(today);
+    task_count_text->set_text("Задач всего: " + std::to_string(task_count));
+    empty_text->set_visible(upcoming.empty());
 
+    for (int row = 0; row < buttons.size(); ++row)
+    {
+        if (row < static_cast<int>(upcoming.size()))
+        {
+            buttons[row].show_task(upcoming[row]);
+            buttons[row].show();
+        }
+        else
+        {
+            buttons[row].hide();
+        }
+    }
+}

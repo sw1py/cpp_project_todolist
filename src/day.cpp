@@ -1,16 +1,15 @@
 #include "day.h"
-#include <iostream> //потом удалить
 
-Day::Day(Graph_lib::Point xy,const int w,const int h, const std::string s, Graph_lib::Callback cb, const int day_number):
-Graph_lib::Button(xy, w, h, s, cb), visual_day(xy, w, h), day_number(day_number) 
-{}
-
-void Day::day_callback(Graph_lib::Address pw, Graph_lib::Address ptr)
+Day::Day(Graph_lib::Point position, const std::function<void(new_Date)>& on_click)
+    : ActionButton(position, Style::day_width - 1, Style::day_height - 1, "",
+                   [this, on_click] { on_click(date); })
 {
-    Graph_lib::reference_to<Day>(ptr).on_click_day();
 }
 
-void Day::on_click_day()
+void Day::show_date(new_Date new_date, bool in_month, bool is_today, bool has_deadline)
 {
-    std::cout << day_number;
+    date = new_date;
+    set_background(has_deadline ? Style::deadline : Graph_lib::background_color());
+    set_text_style(is_today, !in_month);
+    set_text(std::to_string(date.day));
 }

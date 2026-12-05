@@ -1,57 +1,48 @@
-#include <iostream>
-#include <list>
-#include <sstream>
-#include <cmath>
-#include <vector>
-#include "Graph_lib/Simple_window.h"
-#include "Graph_lib/Graph.h"
-#include "design.h"
 #include "main_screen.h"
+#include "data_file_lock.h"
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
 
-using namespace Graph_lib;
+namespace
+{
+    std::filesystem::path data_file()
+    {
+#ifdef _WIN32
+        if (const char* app_data = std::getenv("LOCALAPPDATA"))
+        {
+            return std::filesystem::path(app_data) / "ToDoList" / "todolist.json";
+        }
+#else
+        if (const char* home = std::getenv("HOME"))
+        {
+#ifdef __APPLE__
+            return std::filesystem::path(home) / "Library" / "Application Support" / "ToDoList" / "todolist.json";
+#else
+            return std::filesystem::path(home) / ".local" / "share" / "ToDoList" / "todolist.json";
+#endif
+        }
+#endif
+        return std::filesystem::current_path() / "todolist.json";
+    }
+}
 
-int main() 
+int main()
 try
 {
+    const std::filesystem::path filename = data_file();
+    const DataFileLock lock{filename};
 
-Graph_lib::Window main_tab {Style::screen_place, w_size, h_size, Style::program_name};
+    Graph_lib::Window window{Style::screen_place, w_size, h_size, Style::program_name};
+    Graph_lib::prepare_fixed_window(window);
 
-Graph_lib::Window& main_tab_ref = main_tab;
-
-Graph_lib::Out_box autist {Style::screen_place, 50, 50, ""};
-
-Date local_date {28, 1, "November"};
-int count_t {};
-int count_r {};
-
-RightPanel panel {5};
-
-MonthFormat gg {};
-gg.count_day_month = 31;
-gg.first_week_day = 3;
-
-GraphMonth our_month {gg};
-GraphMonth& ref_month = our_month;
-
-MainScreen our_main_scr {main_tab_ref, local_date, count_t, count_r, panel, ref_month};
-
-our_main_scr.attach_to();
-
-main_tab.attach(autist);
-
-main_tab.resizable(nullptr);
-
-gui_main();
-
-return 0;
+    MainScreen screen{window, filename.string()};
+    Graph_lib::show_window(window);
+    return Graph_lib::gui_main();
 }
-catch (std::exception& e)
+catch (const std::exception& error)
 {
-    std::cerr << e.what() << std::endl;
+    std::cerr << error.what() << '\n';
+    Graph_lib::show_alert(error.what());
     return 1;
-}
-catch(...)
-{
-    std::cerr << "gavno" << std::endl;
-    return 2;
 }

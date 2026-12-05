@@ -1,54 +1,77 @@
 #include "graphmonth.h"
+#include "utils.h"
 
-GraphMonth::GraphMonth(MonthFormat form):
-our_form(form) 
-{   
-
-    for (int row = 0; row < Utils::count_rows; ++row)
-    {   
-        Graph_lib::Point h_shift {0, row * CalStyle::day_h};
-        Graph_lib::Point w_shift {0, 0};
-        if (row == 0)
-        {   
-            for (int column = form.first_week_day; column < Utils::days_in_week; ++column)
+namespace
+{
+    bool has_deadline_on(const std::vector<Task>& tasks, new_Date date)
+    {
+        const std::string day = date_to_string(date);
+        for (const Task& task : tasks)
+        {
+            if (task.get_deadline().date == day)
             {
-                w_shift = {column * CalStyle::day_w, 0};
-                const std::string our_str {std::to_string(column - form.first_week_day + 1)};
-                const int day_number {column - form.first_week_day + 1};
-                Day* our_day
-                {   
-                    new Day {CalStyle::lt_first_day + w_shift + h_shift,
-                             CalStyle::day_w, CalStyle::day_h, our_str, Day::day_callback, day_number}
-                };
-        
-                GraphMonth::days.push_back(our_day);
+                return true;
             }
         }
-        else
+        return false;
+    }
+}
+
+void GraphMonth::attach(Graph_lib::Window& window, const std::function<void(new_Date)>& open_day)
+{
+    constexpr int top = 108;
+
+    for (int column = 0; column < Utils::days_in_week; ++column)
+    {
+        const int x = Style::margin + column * Style::day_width;
+        auto& label = Graph_lib::label(x, top - 28, Style::day_width, 28, weekday_short(column));
+        label.center_text();
+    }
+
+    for (int row = 0; row < Utils::count_rows; ++row)
+    {
+        for (int column = 0; column < Utils::days_in_week; ++column)
         {
-            for (int column = 0; column < Utils::days_in_week; ++column)
-            {   
-                w_shift = {column * CalStyle::day_w, 0};
-                const std::string our_str {std::to_string(column + row * Utils::days_in_week - form.first_week_day + 1)};
-                const int day_number {column + row * Utils::days_in_week - form.first_week_day + 1};
-                Day* our_day
-                {   
-                new Day {CalStyle::lt_first_day + w_shift + h_shift,
-                         CalStyle::day_w, CalStyle::day_h, our_str, Day::day_callback, day_number}
-                };
-        
-                GraphMonth::days.push_back(our_day);
-            }
+            auto* day = new Day{{Style::margin + column * Style::day_width,
+                                 top + row * Style::day_height}, open_day};
+            days.push_back(day);
+            day->attach(window);
         }
     }
 }
 
-MonthFormat GraphMonth::get_month_format()
+void GraphMonth::refresh(new_Date month, new_Date today, const std::vector<Task>& tasks)
 {
-    return our_form;
-}
+    const MonthInfo info = month_info(month.year, month.month);
+    const int first_column = info.first_weekday - 1;
+    const int last_row = (first_column + info.days - 1) / Utils::days_in_week;
+    const new_Date previous = add_months(month, -1);
+    const new_Date next = add_months(month, 1);
+    const int previous_days = days_in_month(previous.year, previous.month);
 
-void GraphMonth::set_month_format(MonthFormat form)
-{
-    our_form = form;
+    for (int cell = 0; cell < days.size(); ++cell)
+    {
+        if (cell / Utils::days_in_week > last_row)
+        {
+            days[cell].hide();
+            continue;
+        }
+
+        const int day_number = cell - first_column + 1;
+        new_Date date{month.year, month.month, day_number};
+        // Начало и конец недели могут относиться к соседнему месяцу.
+        if (day_number < 1)
+            date = {previous.year, previous.month, previous_days + day_number};
+        else if (day_number > info.days)
+            date = {next.year, next.month, day_number - info.days};
+
+        if (!is_valid(date))
+        {
+            days[cell].hide();
+            continue;
+        }
+
+        days[cell].show_date(date, date.month == month.month, date == today, has_deadline_on(tasks, date));
+        days[cell].show();
+    }
 }

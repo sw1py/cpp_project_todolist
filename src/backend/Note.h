@@ -9,7 +9,7 @@ class Note
 public:
     // Для новой записи можно передать дату создания через date_to_string(today()).
     Note(const std::string& note_name, const std::string& note_description,
-         int note_id = 0, const std::string& creation_date = "");
+         int note_id = 0, const std::string& creation_date = "", const std::string& scheduled_date = "");
 
     virtual ~Note() = default;
 
@@ -21,15 +21,20 @@ public:
 
     std::string get_created_date() const;
 
+    std::string get_scheduled_date() const;
+
     bool set_title(const std::string& new_title);
 
     bool set_description(const std::string& new_description);
 
 private:
+    friend struct AppData;
+
     int id;
     std::string title;
     std::string description;
     std::string created_date;
+    std::string scheduled_date;
 };
 
 bool is_valid_text(const std::string& text);
@@ -37,7 +42,8 @@ bool is_valid_title(const std::string& title);
 bool is_valid_creation_date(const std::string& date);
 
 bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
-              const std::string& description, const std::string& created_date);
+              const std::string& description, const std::string& created_date,
+              const std::string& scheduled_date = "");
 
 bool remove_note(std::vector<Note>& notes, int id);
 

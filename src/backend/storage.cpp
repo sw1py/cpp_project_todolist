@@ -7,42 +7,46 @@
 #include <fstream>
 #include <limits>
 #include <system_error>
+#include <unordered_set>
 
 using json = nlohmann::json;
 
 static bool is_valid_record_fields(const std::string& title, const std::string& description,
-                                   const std::string& created_date)
+                                   const std::string& created_date, const std::string& scheduled_date)
 {
     // Проверка текста и даты. Пустой заголовок разрешён для совместимости со старыми файлами.
-    return is_valid_text(title) && is_valid_text(description) && is_valid_creation_date(created_date);
+    return is_valid_text(title) && is_valid_text(description) &&
+           is_valid_creation_date(created_date) && is_valid_creation_date(scheduled_date);
 }
 
 // Возвращает 0 при отрицательном ID или повторе назначенного ID.
-static int minimum_next_id(const std::vector<Note>& notes, const std::vector<Task>& tasks)
+static int minimum_next_id(const std::vector<Note>& notes, const std::vector<Task>& tasks,
+                           std::unordered_set<int>& used_ids)
 {
-    std::vector<int> ids;
-    for (const Note& note : notes) // Собираем ID всех заметок.
-    {
-        ids.push_back(note.get_id());
-    }
-    for (const Task& task : tasks) // Добавляем ID всех задач к общему списку.
-    {
-        ids.push_back(task.get_id());
-    }
-    std::sort(ids.begin(), ids.end());
-
     int largest_id = 0;
-    for (int id : ids) // Проверяем отсортированные ID по порядку.
+    const auto collect_id = [&](const Note& entry)
     {
-        if (id == 0) // Пропускаем заглушку для записи без назначенного номера.
+        const int id = entry.get_id();
+        if (id == 0) // Проверка на старую запись без ID.
         {
-            continue;
+            return true;
         }
-        if (id <= largest_id) // Проверка на отрицательный или повторяющийся ID.
+        if (id < 0 || !used_ids.insert(id).second) // Проверка на отрицательный или повторяющийся ID.
         {
+            return false;
+        }
+        largest_id = std::max(largest_id, id);
+        return true;
+    };
+    for (const Note& note : notes)
+    {
+        if (!collect_id(note))
             return 0;
-        }
-        largest_id = id;
+    }
+    for (const Task& task : tasks)
+    {
+        if (!collect_id(task))
+            return 0;
     }
 
     // Проверка предела: если большее число не помещается в int, оставляем счётчик исчерпанным.
@@ -54,6 +58,11 @@ static json note_to_json(const Note& note)
     json note_data = json::object();
     note_data["id"] = note.get_id();
     note_data["created_date"] = note.get_created_date();
+    const std::string scheduled_date = note.get_scheduled_date();
+    if (!scheduled_date.empty())
+    {
+        note_data["scheduled_date"] = scheduled_date;
+    }
     note_data["title"] = note.get_title();
     note_data["description"] = note.get_description();
     return note_data;
@@ -107,7 +116,8 @@ bool AppData::save(const std::string& filename) const
         return false;
     }
 
-    const int required_next_id = minimum_next_id(notes, tasks);
+    std::unordered_set<int> used_ids;
+    const int required_next_id = minimum_next_id(notes, tasks, used_ids);
     if (required_next_id == 0 || next_id < required_next_id) // Проверка списка ID и общего счётчика.
     {
         return false;
@@ -121,7 +131,7 @@ bool AppData::save(const std::string& filename) const
     for (const Note& note : notes) // Проверяем и добавляем все заметки в JSON.
     {
         if (!is_valid_record_fields(note.get_title(), note.get_description(),
-                                    note.get_created_date())) // Проверка полей заметки до записи в файл.
+                                    note.get_created_date(), note.get_scheduled_date())) // Проверка полей заметки до записи в файл.
         {
             return false;
         }
@@ -131,7 +141,7 @@ bool AppData::save(const std::string& filename) const
     for (const Task& task : tasks) // Проверяем и добавляем все задачи в JSON.
     {
         if (!is_valid_record_fields(task.get_title(), task.get_description(),
-                                    task.get_created_date())) // Проверка полей задачи до записи в файл.
+                                    task.get_created_date(), task.get_scheduled_date())) // Проверка полей задачи до записи в файл.
         {
             return false;
         }
@@ -205,11 +215,12 @@ bool AppData::load(const std::string& filename)
             const std::string title = entry.at("title").get<std::string>();
             const std::string description = entry.at("description").get<std::string>();
             const std::string created_date = entry.at("created_date").get<std::string>();
-            if (!is_valid_record_fields(title, description, created_date)) // Проверка текста и даты заметки.
+            const std::string scheduled_date = entry.value("scheduled_date", std::string{});
+            if (!is_valid_record_fields(title, description, created_date, scheduled_date)) // Проверка текста и дат заметки.
             {
                 return false;
             }
-            loaded_notes.emplace_back(title, description, id.get<int>(), created_date);
+            loaded_notes.emplace_back(title, description, id.get<int>(), created_date, scheduled_date);
         }
 
         std::vector<Task> loaded_tasks;
@@ -224,11 +235,12 @@ bool AppData::load(const std::string& filename)
             const std::string title = entry.at("title").get<std::string>();
             const std::string description = entry.at("description").get<std::string>();
             const std::string created_date = entry.at("created_date").get<std::string>();
-            if (!is_valid_record_fields(title, description, created_date)) // Проверка текста и даты задачи.
+            const std::string scheduled_date = entry.value("scheduled_date", std::string{});
+            if (!is_valid_record_fields(title, description, created_date, scheduled_date)) // Проверка текста и дат задачи.
             {
                 return false;
             }
-            Task& task = loaded_tasks.emplace_back(title, description, id.get<int>(), created_date);
+            Task& task = loaded_tasks.emplace_back(title, description, id.get<int>(), created_date, scheduled_date);
 
             if (entry.at("done").get<bool>()) // Проверка, отмечена ли задача как выполненная.
             {
@@ -247,13 +259,49 @@ bool AppData::load(const std::string& filename)
             }
         }
 
-        const int required_next_id = minimum_next_id(loaded_notes, loaded_tasks);
+        std::unordered_set<int> used_ids;
+        const int required_next_id = minimum_next_id(loaded_notes, loaded_tasks, used_ids);
         if (required_next_id == 0) // Проверка отрицательных и повторяющихся ID в обоих списках.
         {
             return false;
         }
         // Если счётчик в файле отстал, используем первый свободный ID после записей.
-        const int loaded_next_id = std::max(saved_next_id.get<int>(), required_next_id);
+        int loaded_next_id = std::max(saved_next_id.get<int>(), required_next_id);
+        int free_id = 1;
+        const int max_id = std::numeric_limits<int>::max();
+        const auto assign_missing_id = [&](Note& entry)
+        {
+            if (entry.id != 0) // Проверка, что у записи уже есть ID.
+                return true;
+
+            if (loaded_next_id < max_id)
+            {
+                entry.id = loaded_next_id++;
+            }
+            else
+            {
+                // Если счётчик исчерпан, ищем свободный номер среди пропусков.
+                while (used_ids.count(free_id) != 0)
+                {
+                    if (free_id == max_id)
+                        return false;
+                    ++free_id;
+                }
+                entry.id = free_id;
+            }
+            used_ids.insert(entry.id);
+            return true;
+        };
+        for (Note& note : loaded_notes)
+        {
+            if (!assign_missing_id(note))
+                return false;
+        }
+        for (Task& task : loaded_tasks)
+        {
+            if (!assign_missing_id(task))
+                return false;
+        }
         notes.swap(loaded_notes);
         tasks.swap(loaded_tasks);
         next_id = loaded_next_id;

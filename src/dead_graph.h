@@ -1,40 +1,33 @@
 #ifndef DEAD_GRAPH
 #define DEAD_GRAPH
-#include "Graph_lib/GUI.h"
+
+#include "backend/Task.h"
 #include "design.h"
+#include <vector>
 
-class DeadlButton : public Graph_lib::Button
+class DeadlButton : public Graph_lib::ActionButton
 {
 public:
-    
-    DeadlButton(Graph_lib::Point xy,const int w,const int h, const std::string& deadline, int dn);
-
-    static void callback_dl(Graph_lib::Address pw, Graph_lib::Address ptr);
-
-    void on_click_dl();
+    DeadlButton(Graph_lib::Point position, const std::function<void(int)>& open_entry);
+    void show_task(const Task& task);
 
 private:
-    
-    int deadline_number;
-
+    int id = 0;
 };
 
-class RightPanel 
+class RightPanel
 {
 public:
-    RightPanel(int num_dead); 
+    static constexpr int limit = 5;
 
-    int get_number_deadline();
+    void attach(Graph_lib::Window& window, const std::function<void(int)>& open_entry);
+    void refresh(std::size_t task_count, const std::string& today, const std::vector<Task>& upcoming);
 
-    void set_number_deadline(int count_dl);
-
-    Graph_lib::Vector_ref<DeadlButton> right_panel;
 private:
-    
-    int count_of_deadline;
-
+    Graph_lib::Label* date_text = nullptr;
+    Graph_lib::Label* task_count_text = nullptr;
+    Graph_lib::Label* empty_text = nullptr;
+    Graph_lib::Vector_ref<DeadlButton> buttons;
 };
-
-
 
 #endif

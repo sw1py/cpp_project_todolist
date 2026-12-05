@@ -4,8 +4,8 @@
 #include <algorithm>
 
 Task::Task(const std::string& task_name, const std::string& task_description,
-           int task_id, const std::string& creation_date)
-    : Note(task_name, task_description, task_id, creation_date)
+           int task_id, const std::string& creation_date, const std::string& scheduled_date)
+    : Note(task_name, task_description, task_id, creation_date, scheduled_date)
 {
 }
 
@@ -118,7 +118,8 @@ std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
 }
 
 bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
-              const std::string& description, const std::string& created_date)
+              const std::string& description, const std::string& created_date,
+              const std::string& scheduled_date)
 {
     if (next_id < 1 || next_id == std::numeric_limits<int>::max()) // Проверка, что счётчик можно увеличить.
     {
@@ -126,12 +127,13 @@ bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
     }
 
     if (!is_valid_title(title) || !is_valid_text(description) ||
-        !is_valid_creation_date(created_date)) // Проверка полей новой задачи.
+        !is_valid_creation_date(created_date) ||
+        !is_valid_creation_date(scheduled_date)) // Проверка полей новой задачи.
     {
         return false;
     }
 
-    tasks.emplace_back(title, description, next_id, created_date);
+    tasks.emplace_back(title, description, next_id, created_date, scheduled_date);
     ++next_id;
     return true;
 }
