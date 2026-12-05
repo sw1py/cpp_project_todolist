@@ -1,4 +1,4 @@
-#ifndef TASK_H // Проверка, что заголовок ещё не подключён.
+#ifndef TASK_H
 #define TASK_H
 
 #include <string>
