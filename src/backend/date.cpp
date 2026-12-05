@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <ctime>
-#include <stdexcept>
-#include <string>
 
 constexpr int min_year = 1;
 constexpr int max_year = 9999;
@@ -32,7 +30,12 @@ static long long days_before_year(int year)
         + previous_year / 400;
 }
 
-// кол-во дней от начала календаря до указанной даты
+static bool is_leap_year(int year)
+{
+    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+}
+
+// Считаем дни с 01.01.0001, чтобы найти день недели.
 static long long days_from_start(const new_Date& date)
 {
     long long result = days_before_year(date.year);
@@ -53,31 +56,6 @@ bool operator==(const new_Date& a, const new_Date& b)
     return a.year == b.year &&
            a.month == b.month &&
            a.day == b.day;
-}
-
-bool operator!=(const new_Date& a, const new_Date& b)
-{
-    return !(a == b);
-}
-
-bool operator<(const new_Date& a, const new_Date& b)
-{
-    if (a.year != b.year)
-        return a.year < b.year;
-
-    if (a.month != b.month)
-        return a.month < b.month;
-
-    return a.day < b.day;
-}
-
-bool is_leap_year(int year)
-{
-    if (year < min_year || year > max_year)
-        return false;
-
-    return (year % 4 == 0 && year % 100 != 0)
-           || year % 400 == 0;
 }
 
 int days_in_month(int year, int month)
@@ -119,28 +97,15 @@ new_Date today()
     };
 }
 
-int weekday(const new_Date& date)
-{
-    if (!is_valid(date))
-        return -1;
-
-    // 01.01.0001 - понедельник
-    return static_cast<int>(
-        days_from_start(date) % days_in_week
-    );
-}
-
-int first_weekday(int year, int month)
-{
-    return weekday({year, month, 1}) + 1;
-}
-
 MonthInfo month_info(int year, int month)
 {
-    return {
-        days_in_month(year, month),
-        first_weekday(year, month)
-    };
+    const int days = days_in_month(year, month);
+    if (days == 0)
+        return {};
+
+    // 01.01.0001 был понедельником, а в сетке понедельник — это 1.
+    const int first_weekday = static_cast<int>(days_from_start({year, month, 1}) % days_in_week) + 1;
+    return {days, first_weekday};
 }
 
 new_Date add_months(const new_Date& date, int n)
@@ -148,7 +113,6 @@ new_Date add_months(const new_Date& date, int n)
     if (!is_valid(date))
         return {0, 0, 0};
 
-    // перевод даты в общее количество месяцев
     const long long total_months =
         static_cast<long long>(date.year - 1) * months_in_year
         + (date.month - 1) + n;
@@ -173,16 +137,6 @@ new_Date add_months(const new_Date& date, int n)
     );
 
     return {year, month, day};
-}
-
-int days_between(const new_Date& a, const new_Date& b)
-{
-    if (!is_valid(a) || !is_valid(b))
-        throw std::invalid_argument("Некорректная дата");
-
-    return static_cast<int>(
-        days_from_start(b) - days_from_start(a)
-    );
 }
 
 std::string date_to_string(const new_Date& date)

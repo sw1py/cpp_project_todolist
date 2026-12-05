@@ -18,7 +18,8 @@ namespace Style
     inline constexpr int sidebar_width = w_size - margin - sidebar_x;
     inline constexpr int day_width = 67;
     inline constexpr int day_height = 56;
-    inline constexpr int calendar_width = 7 * day_width;
+    inline constexpr int days_in_week = 7;
+    inline constexpr int calendar_width = days_in_week * day_width;
 }
 
 #endif

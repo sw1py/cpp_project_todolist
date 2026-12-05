@@ -15,7 +15,7 @@ struct AppData
 
     bool save(const std::string& filename) const;
 
-    // Заменяет списки и счётчик только после успешного чтения файла.
+    // Если файл не прочитался, оставляем текущие данные.
     bool load(const std::string& filename);
 };
 

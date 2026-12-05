@@ -1,4 +1,4 @@
-#ifndef NOTE_H // Проверка, что заголовок ещё не подключён.
+#ifndef NOTE_H
 #define NOTE_H
 
 #include <string>
@@ -7,7 +7,6 @@
 class Note
 {
 public:
-    // Для новой записи можно передать дату создания через date_to_string(today()).
     Note(const std::string& note_name, const std::string& note_description,
          int note_id = 0, const std::string& creation_date = "", const std::string& scheduled_date = "");
 
@@ -46,8 +45,5 @@ bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,
               const std::string& scheduled_date = "");
 
 bool remove_note(std::vector<Note>& notes, int id);
-
-// Возвращает копии заметок для отображения.
-std::vector<Note> notes_created_on(const std::vector<Note>& notes, const std::string& date);
 
 #endif

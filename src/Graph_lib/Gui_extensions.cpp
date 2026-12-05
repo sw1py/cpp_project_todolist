@@ -7,7 +7,7 @@ namespace Graph_lib
 {
     void prepare_fixed_window(Window& window)
     {
-        // Конструктор Window уже показал окно. Ограничения задаём до повторного показа.
+        // Window уже открыл окно. Скрываем его, чтобы задать фиксированный размер.
         window.hide();
         window.resizable(nullptr);
         window.size_range(window.x_max(), window.y_max(), window.x_max(), window.y_max());
@@ -240,7 +240,7 @@ namespace Graph_lib
             return -1;
         }
 
-        // Последний пустой пункт отмечает конец списка.
+        // FLTK ждёт пустой пункт в конце меню.
         std::vector<Fl_Menu_Item> menu(items.size() + 1);
         std::size_t index = 0;
         for (const char* item : items)

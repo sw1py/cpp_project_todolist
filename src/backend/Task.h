@@ -18,13 +18,10 @@ public:
 
     void mark_undone();
 
-    // Две пустые строки снимают срок. При ошибке возвращает false и сохраняет старый срок.
+    // Пустые дата и время снимают срок. Если новый срок неверный, оставляем старый.
     bool set_deadline(const std::string& date, const std::string& time);
-
-    // Очищает дату и время дедлайна.
     void remove_deadline();
 
-    // task.get_deadline().date.empty() вернёт true, если дедлайн не задан.
     const Deadline& get_deadline() const;
 
 private:
@@ -42,8 +39,5 @@ bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
               const std::string& scheduled_date = "");
 
 bool remove_task(std::vector<Task>& tasks, int id);
-
-// Возвращает копии задач для отображения.
-std::vector<Task> tasks_created_on(const std::vector<Task>& tasks, const std::string& date);
 
 #endif

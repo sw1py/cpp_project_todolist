@@ -1,4 +1,5 @@
 #include "deadlines.h"
+#include "date.h"
 
 bool is_valid_deadline(const Deadline& deadline)
 {
@@ -15,16 +16,4 @@ bool is_valid_deadline(const Deadline& deadline)
 
     return (hours + minutes).find_first_not_of("0123456789") == std::string::npos &&
            hours <= "23" && minutes <= "59";
-}
-
-bool days_left(const Deadline &deadline, int &days, const new_Date &from)
-{
-    new_Date date;
-    if (!date_from_string(deadline.date, date) || !is_valid(from)) // проверка обеих дат
-    {
-        return false;
-    }
-
-    days = days_between(from, date);
-    return true;
 }

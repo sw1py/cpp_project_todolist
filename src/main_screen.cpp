@@ -38,7 +38,6 @@ namespace
         }
         return nullptr;
     }
-
 }
 
 MainScreen::MainScreen(Graph_lib::Window& window, const std::string& filename)
@@ -364,7 +363,7 @@ void MainScreen::save_entry()
     }
 
     const std::string description = description_input->text();
-    // Обновляем рабочий список только после успешной записи на диск.
+    // Сначала правим копию. Если запись на диск сорвётся, список останется прежним.
     AppData changed = data;
     bool updated = false;
     if (editing_id == 0)

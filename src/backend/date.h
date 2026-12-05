@@ -1,4 +1,4 @@
-#ifndef DATE_H 
+#ifndef DATE_H
 #define DATE_H
 
 #include <string>
@@ -11,30 +11,21 @@ struct new_Date
 };
 
 bool operator==(const new_Date &a, const new_Date &b);
-bool operator!=(const new_Date &a, const new_Date &b);
-bool operator<(const new_Date &a, const new_Date &b);
 
-bool is_leap_year(int year);
 int days_in_month(int year, int month);
 bool is_valid(const new_Date &d);
 
-new_Date today(); // возвращает {0, 0, 0}, если системная дата недоступна
-
-int weekday(const new_Date &d);
-
-int first_weekday(int year, int month);
+new_Date today(); // Если часы недоступны, вернёт {0, 0, 0}.
 
 struct MonthInfo
 {
     int days = 0;
-    int first_weekday = 0; // 1 — понедельник, ..., 7 — воскресенье
+    int first_weekday = 0; // 1 — понедельник, 7 — воскресенье, 0 — ошибка.
 };
 
 MonthInfo month_info(int year, int month);
 
 new_Date add_months(const new_Date &d, int n);
-
-int days_between(const new_Date &a, const new_Date &b);
 
 std::string date_to_string(const new_Date &d); // дд.мм.гггг
 
