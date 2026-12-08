@@ -1,22 +1,28 @@
 #ifndef TO_DO_LIST_GRAPH
 #define TO_DO_LIST_GRAPH
-#include "calendar_zaglushki/month.h"
+#include <memory>
+#include <vector>
+#include "backend/date.h"
 #include "screen.h"
 #include "Graph_lib/Graph.h"
 #include "design.h"
-#include "day.h"
 #include "graphmonth.h"
 #include "dead_graph.h"
+#include "list_screen.h"
+
 
 class MainScreen : public Screen
 {
 public:  
-    MainScreen(Graph_lib::Window& window, Date ld, int num_t, int num_r, RightPanel& right_panel, GraphMonth& our_month);    
+    MainScreen(Graph_lib::Window& window, int num_t, int num_r,
+               RightPanel& right_panel_vector);    
     
     void attach_to() override;
     void detach_from() override;
 
     void refresh() override;
+
+    void build_widgets();
 
     void set_number_of_tasks(int new_number_of_tasks);
     void set_number_records(int new_number_of_records);
@@ -24,26 +30,35 @@ public:
     int get_number_of_tasks();
     int get_number_of_records();
     
-    const Date& get_date();
+    const new_Date& get_date();
 
-    void set_date(const Date& date);
+    void set_date(const new_Date& date);
 
     void change_another_dl_count(int new_dl_count);
 
+    GraphMonth& get_month_graph();
+
+    ListScreen& get_list_screen_ref();
+    
 protected:
+    
 
 private:
     
-    
     Graph_lib::Window& window_ref;
 
-    Date local_date;
+    new_Date local_date;
     
     int number_of_tasks;
     int number_of_records;
 
     RightPanel& my_panel;
-    GraphMonth& our_month_graph;
+    GraphMonth our_month_graph;
+
+    ListScreen list_screen;
+
+    std::vector<std::unique_ptr<DeadlButton>> deadline_buttons;
+    std::vector<std::unique_ptr<Day>>         days;
 
     Graph_lib::Line right_separator;
     Graph_lib::Line high_separator;
@@ -53,6 +68,7 @@ private:
     Graph_lib::Line left_board;
     Graph_lib::Line right_board;
 
+    Graph_lib::Line calendar_high_sep;
 };
 
 

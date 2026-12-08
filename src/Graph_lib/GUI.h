@@ -32,14 +32,21 @@ class Widget
 
 public:
   Widget(Point xy, int w, int h, const std::string& s, Callback cb) : loc{xy}, width{w}, height{h}, label{s}, do_it{cb}
-  {
-  }
+  {}
+  //My kind of constructor for widjet without label
+  Widget(Point xy, int w, int h, Callback cb) : loc(xy), width(w), height(h), label(""), do_it(cb)
+  {}
 
   virtual void move (int dx, int dy)
   {
     hide();
     pw->position(loc.x += dx, loc.y += dy);
     show();
+  }
+  //My function for safefull delete widjet in himself callback
+  void schedule_deletion() {
+    Fl::delete_widget(pw);
+    pw = nullptr;
   }
 
   virtual void hide () { pw->hide(); }
@@ -61,6 +68,7 @@ public:
   Widget& operator= (const Widget&) = delete;  // don't copy Widgets
   Widget(const Widget&) = delete;
 
+
 protected:
   Window* own;    // every Widget belongs to a Window
   Fl_Widget* pw;  // connection to the FLTK Widget
@@ -71,7 +79,8 @@ protected:
 struct Button : Widget
 {
   Button(Point xy, int w, int h, const std::string& label, Callback cb) : Widget{xy, w, h, label, cb} {}
-
+  //My kind for constructor for button without label
+  Button(Point xy, int w, int h, Callback cb) : Widget{xy, w, h, cb} {}
   void attach (Window&);
 };
 

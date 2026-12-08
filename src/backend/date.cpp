@@ -256,3 +256,9 @@ const char* weekday_short(int weekday_number)
 
     return names[weekday_number];
 }
+
+new_Date operator+(new_Date& nd1, int day)
+{
+    new_Date result {nd1.year, nd1.month, nd1.day + day};
+    return result;
+}

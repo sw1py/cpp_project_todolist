@@ -28,7 +28,7 @@ public:
 
     void set_number_deadline(int count_dl);
 
-    Graph_lib::Vector_ref<DeadlButton> right_panel;
+    Graph_lib::Vector_ref<DeadlButton> right_panel_vector;
 private:
     
     int count_of_deadline;

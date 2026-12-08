@@ -13,7 +13,6 @@ namespace Style
     inline const std::string program_name {"ToDoList"};
 
     inline constexpr int separator_pixel_count {2};
-    inline constexpr int calendar_table_pixel_count {1};
     inline constexpr int border_pixel_count {3};
 
     inline const Graph_lib::Point left_point_upper_board {0, 0};
@@ -52,8 +51,12 @@ namespace MSStyle
 }
 
 namespace CalStyle
-{
+{   
+    inline constexpr int calendar_table_pixel_count {1};
+
     inline constexpr int calendar_high_shift {80};
+    inline constexpr int month_name_h_shift {70};
+    inline constexpr int month_name_w_shift {40};
     
     inline constexpr int day_h {65};
     inline constexpr int day_w {70};
@@ -61,6 +64,14 @@ namespace CalStyle
     inline constexpr int h_lt_first_day {145};
 
     inline const Graph_lib::Point lt_first_day {w_lt_first_day, h_lt_first_day};
+    inline const Graph_lib::Point ll_month_name {month_name_w_shift, month_name_h_shift};
+    inline const Graph_lib::Point left_point_cal_sep {0, calendar_high_shift};
+    inline const Graph_lib::Point right_point_cal_sep {w_size - MSStyle::right_shift, calendar_high_shift};
+}
+
+namespace LSStyle
+{
+
 }
 
 void set_line_style(Graph_lib::Line& line, int count_of_pixel, Graph_lib::Line_style::Line_style_type any);

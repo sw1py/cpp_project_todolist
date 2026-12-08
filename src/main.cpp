@@ -18,32 +18,23 @@ Graph_lib::Window main_tab {Style::screen_place, w_size, h_size, Style::program_
 
 Graph_lib::Window& main_tab_ref = main_tab;
 
-Graph_lib::Out_box autist {Style::screen_place, 50, 50, ""};
-
-Date local_date {28, 1, "November"};
+new_Date local_date {2008, 1, 60};
 int count_t {};
 int count_r {};
 
 RightPanel panel {5};
 
-MonthFormat gg {};
-gg.count_day_month = 31;
-gg.first_week_day = 3;
 
-GraphMonth our_month {gg};
-GraphMonth& ref_month = our_month;
-
-MainScreen our_main_scr {main_tab_ref, local_date, count_t, count_r, panel, ref_month};
+MainScreen our_main_scr {main_tab_ref, count_t, count_r, panel};
 
 our_main_scr.attach_to();
-
-main_tab.attach(autist);
 
 main_tab.resizable(nullptr);
 
 gui_main();
 
 return 0;
+
 }
 catch (std::exception& e)
 {
@@ -52,6 +43,6 @@ catch (std::exception& e)
 }
 catch(...)
 {
-    std::cerr << "gavno" << std::endl;
+    std::cerr << "Error!" << std::endl;
     return 2;
 }
