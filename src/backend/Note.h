@@ -11,8 +11,6 @@ public:
     Note(const std::string& note_name, const std::string& note_description,
          int note_id = 0, const std::string& creation_date = "");
 
-    virtual ~Note() = default;
-
     int get_id() const;
 
     std::string get_title() const;

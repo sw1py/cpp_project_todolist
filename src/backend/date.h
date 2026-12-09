@@ -14,8 +14,6 @@ bool operator==(const new_Date &a, const new_Date &b);
 bool operator!=(const new_Date &a, const new_Date &b);
 bool operator<(const new_Date &a, const new_Date &b);
 
-new_Date operator+(new_Date&, int day);
-
 bool is_leap_year(int year);
 int days_in_month(int year, int month);
 bool is_valid(const new_Date &d);

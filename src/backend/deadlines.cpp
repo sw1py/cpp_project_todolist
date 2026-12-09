@@ -1,6 +1,5 @@
 #include "deadlines.h"
 #include <ctime>
-#include <cstdio>
 
 Deadline current_moment()
 {

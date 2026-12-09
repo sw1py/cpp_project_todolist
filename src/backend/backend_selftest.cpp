@@ -1,4 +1,7 @@
 #include "storage.h"  // Данные и функции бэкенда
+#ifdef NDEBUG
+#undef NDEBUG // В тесте проверки должны работать и в Release-сборке.
+#endif
 #include <cassert>     // Проверки assert
 #include <chrono>      // Время для имени временной папки
 #include <cmath>       // std::abs для сравнения дробных чисел
