@@ -2,6 +2,7 @@
 #define TASK_H
 
 #include <string>
+#include <map>
 #include <vector>
 #include "Note.h"
 #include "deadlines.h"
@@ -15,6 +16,10 @@ public:
     bool is_done() const;
 
     void mark_done();
+    bool mark_done(const Deadline& when);
+    const Deadline& get_completed() const;
+    bool is_important() const;
+    void set_important(bool value);
 
     void mark_undone();
 
@@ -30,12 +35,27 @@ public:
 private:
     bool done = false;
     Deadline deadline;
+    Deadline completed;
+    bool important = false;
 };
+
+struct TaskStats
+{
+    int total = 0, done = 0, done_on_time = 0, done_late = 0;
+    int done_no_deadline = 0, overdue_open = 0, pending = 0, no_deadline = 0;
+    double missed_percent() const;
+};
+
+bool is_overdue(const Task& task, const Deadline& now);
+TaskStats compute_task_stats(const std::vector<Task>& tasks, const Deadline& now,
+                             const std::string& category = "", const std::string& from_date = "",
+                             const std::string& to_date = "");
+std::map<std::string, TaskStats> stats_by_category(const std::vector<Task>& tasks, const Deadline& now);
 
 Task* find_task_by_id(std::vector<Task>& tasks, int id);
 
 std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
-                                 unsigned int limit, const Deadline& now);
+                                 unsigned int limit, const Deadline& now, bool only_important = false);
 
 bool add_task(std::vector<Task>& tasks, int& next_id, const std::string& title,
               const std::string& description, const std::string& created_date);

@@ -29,6 +29,10 @@ std::string Note::get_created_date() const
     return created_date;
 }
 
+std::string Note::get_category() const { return category; }
+
+void Note::set_category(const std::string& value) { category = value; }
+
 bool Note::set_title(const std::string& new_title)
 {
     if (!is_valid_title(new_title)) // Проверка, что заголовок содержит текст и не обрывается нулевым символом.
@@ -66,8 +70,7 @@ bool is_valid_title(const std::string& title)
 bool is_valid_creation_date(const std::string& date)
 {
     new_Date parsed;
-    // Проверка, что дата либо пуста, либо существует в календаре и записана как ДД.ММ.ГГГГ.
-    return date.empty() || date_from_string(date, parsed);
+    return date_from_string(date, parsed);
 }
 
 bool add_note(std::vector<Note>& notes, int& next_id, const std::string& title,

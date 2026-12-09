@@ -21,11 +21,15 @@ public:
 
     std::string get_created_date() const;
 
+    std::string get_category() const;
+    void set_category(const std::string& value);
+
     bool set_title(const std::string& new_title);
 
     bool set_description(const std::string& new_description);
 
 private:
+    std::string category;
     int id;
     std::string title;
     std::string description;

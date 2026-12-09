@@ -16,12 +16,25 @@ bool Task::is_done() const
 
 void Task::mark_done()
 {
-    done = true;
+    if (!done) mark_done(current_moment());
 }
+
+bool Task::mark_done(const Deadline& when)
+{
+    if (!is_valid_deadline(when)) return false;
+    completed = when;
+    done = true;
+    return true;
+}
+
+const Deadline& Task::get_completed() const { return completed; }
+bool Task::is_important() const { return important; }
+void Task::set_important(bool value) { important = value; }
 
 void Task::mark_undone()
 {
     done = false;
+    completed = {};
 }
 
 bool Task::set_deadline(const std::string& date, const std::string& time)
@@ -70,17 +83,8 @@ Task* find_task_by_id(std::vector<Task>& tasks, int id)
     return nullptr;
 }
 
-static std::string deadline_key(const Deadline& deadline)
-{
-    // 05.12.2026 09:00 превращаются в "2026120509:00".
-    return deadline.date.substr(6, 4) +  // год
-           deadline.date.substr(3, 2) +  // месяц
-           deadline.date.substr(0, 2) +  // день
-           deadline.time;
-}
-
 std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
-                                 unsigned int limit, const Deadline& now)
+                                 unsigned int limit, const Deadline& now, bool only_important)
 {
     std::vector<Task> result;
 
@@ -95,7 +99,7 @@ std::vector<Task> upcoming_tasks(const std::vector<Task>& tasks,
     {
         const Deadline& deadline = task.get_deadline();
 
-        if (!task.is_done() && task.get_id() > 0 &&
+        if (!task.is_done() && (!only_important || task.is_important()) && task.get_id() > 0 &&
             is_valid_deadline(deadline) && deadline_key(deadline) >= now_key) // Открытая задача с ID и непросроченным сроком.
         {
             result.push_back(task);
@@ -164,5 +168,69 @@ std::vector<Task> tasks_created_on(const std::vector<Task>& tasks, const std::st
             result.push_back(task);
         }
     }
+    return result;
+}
+
+bool is_overdue(const Task& task, const Deadline& now)
+{
+    return !task.is_done() && is_valid_deadline(now) &&
+           is_valid_deadline(task.get_deadline()) &&
+           deadline_key(task.get_deadline()) < deadline_key(now);
+}
+
+double TaskStats::missed_percent() const
+{
+    int count = done_on_time + done_late + overdue_open;
+    return count == 0 ? 0 : 100.0 * (done_late + overdue_open) / count;
+}
+
+TaskStats compute_task_stats(const std::vector<Task>& tasks, const Deadline& now,
+                             const std::string& category, const std::string& from_date,
+                             const std::string& to_date)
+{
+    TaskStats stats;
+    new_Date from, to;
+    if ((!from_date.empty() && !date_from_string(from_date, from)) ||
+        (!to_date.empty() && !date_from_string(to_date, to)) ||
+        (!from_date.empty() && !to_date.empty() && to < from) ||
+        !is_valid_deadline(now)) return stats;
+    for (const Task& task : tasks)
+    {
+        if (!category.empty() && task.get_category() != category) continue;
+        const Deadline& deadline = task.get_deadline();
+        new_Date date;
+        bool has_deadline = is_valid_deadline(deadline);
+        if (!from_date.empty() || !to_date.empty())
+        {
+            if (!has_deadline || !date_from_string(deadline.date, date)) continue;
+            if ((!from_date.empty() && date < from) || (!to_date.empty() && to < date)) continue;
+        }
+        ++stats.total;
+        if (!has_deadline) ++stats.no_deadline;
+        if (task.is_done())
+        {
+            ++stats.done;
+            if (!has_deadline) ++stats.done_no_deadline;
+            else if (is_valid_deadline(task.get_completed()))
+            {
+                if (deadline_key(task.get_completed()) <= deadline_key(deadline)) ++stats.done_on_time;
+                else ++stats.done_late;
+            }
+        }
+        else if (has_deadline)
+        {
+            if (is_overdue(task, now)) ++stats.overdue_open;
+            else ++stats.pending;
+        }
+    }
+    return stats;
+}
+
+std::map<std::string, TaskStats> stats_by_category(const std::vector<Task>& tasks, const Deadline& now)
+{
+    std::map<std::string, std::vector<Task>> groups;
+    for (const Task& task : tasks) groups[task.get_category()].push_back(task);
+    std::map<std::string, TaskStats> result;
+    for (const auto& group : groups) result[group.first] = compute_task_stats(group.second, now);
     return result;
 }

@@ -13,11 +13,10 @@ using json = nlohmann::json;
 static bool is_valid_record_fields(const std::string& title, const std::string& description,
                                    const std::string& created_date)
 {
-    // Проверка текста и даты. Пустой заголовок разрешён для совместимости со старыми файлами.
-    return is_valid_text(title) && is_valid_text(description) && is_valid_creation_date(created_date);
+    return is_valid_title(title) && is_valid_text(description) && is_valid_creation_date(created_date);
 }
 
-// Возвращает 0 при отрицательном ID или повторе назначенного ID.
+// Возвращает 0 при неположительном или повторяющемся ID.
 static int minimum_next_id(const std::vector<Note>& notes, const std::vector<Task>& tasks)
 {
     std::vector<int> ids;
@@ -34,11 +33,7 @@ static int minimum_next_id(const std::vector<Note>& notes, const std::vector<Tas
     int largest_id = 0;
     for (int id : ids) // Проверяем отсортированные ID по порядку.
     {
-        if (id == 0) // Пропускаем заглушку для записи без назначенного номера.
-        {
-            continue;
-        }
-        if (id <= largest_id) // Проверка на отрицательный или повторяющийся ID.
+        if (id <= largest_id)
         {
             return 0;
         }
@@ -52,6 +47,7 @@ static int minimum_next_id(const std::vector<Note>& notes, const std::vector<Tas
 static json note_to_json(const Note& note)
 {
     json note_data = json::object();
+    note_data["category"] = note.get_category();
     note_data["id"] = note.get_id();
     note_data["created_date"] = note.get_created_date();
     note_data["title"] = note.get_title();
@@ -115,8 +111,14 @@ bool AppData::save(const std::string& filename) const
 
     json data = json::object();
     data["next_id"] = next_id;
+    data["custom_categories"] = custom_categories;
     data["notes"] = json::array();
     data["tasks"] = json::array();
+
+    AppData checked_categories;
+    for (const std::string& category : custom_categories)
+        if (!checked_categories.add_category(category) || checked_categories.custom_categories.back() != category) return false;
+    const auto categories = all_categories();
 
     for (const Note& note : notes) // Проверяем и добавляем все заметки в JSON.
     {
@@ -125,6 +127,7 @@ bool AppData::save(const std::string& filename) const
         {
             return false;
         }
+        if (!note.get_category().empty() && std::find(categories.begin(), categories.end(), note.get_category()) == categories.end()) return false;
         data["notes"].push_back(note_to_json(note));
     }
 
@@ -135,7 +138,13 @@ bool AppData::save(const std::string& filename) const
         {
             return false;
         }
+        if (!task.get_category().empty() && std::find(categories.begin(), categories.end(), task.get_category()) == categories.end()) return false;
+        if (task.is_done() != is_valid_deadline(task.get_completed())) return false;
         json task_data = note_to_json(task);
+        task_data["important"] = task.is_important();
+        task_data["completed"] = nullptr;
+        if (task.is_done())
+            task_data["completed"] = {{"date", task.get_completed().date}, {"time", task.get_completed().time}};
         task_data["done"] = task.is_done();
         task_data["deadline"] = nullptr;
 
@@ -161,10 +170,9 @@ bool AppData::save(const std::string& filename) const
     }
 }
 
-static bool is_valid_id(const json& value, int minimum)
+static bool is_valid_id(const json& value)
 {
-    // Проверка, что ID целый, не меньше минимума и помещается в int.
-    return value.is_number_integer() && value >= minimum &&
+    return value.is_number_integer() && value >= 1 &&
            value <= std::numeric_limits<int>::max();
 }
 
@@ -184,20 +192,30 @@ bool AppData::load(const std::string& filename)
     try
     {
         const json data = json::parse(file);
+        // at() требует наличия полей. По размеру проверяем, что лишних полей нет.
         const json& saved_next_id = data.at("next_id");
         const json& saved_notes = data.at("notes");
         const json& saved_tasks = data.at("tasks");
-        if (file.bad() || !is_valid_id(saved_next_id, 1) ||
-            !saved_notes.is_array() || !saved_tasks.is_array()) // Проверка чтения, счётчика и двух массивов.
+        if (file.bad() || data.size() != 4 || !is_valid_id(saved_next_id) ||
+            !saved_notes.is_array() || !saved_tasks.is_array())
         {
             return false;
         }
 
+        AppData loaded;
+        const json& saved_categories = data.at("custom_categories");
+        if (!saved_categories.is_array()) return false;
+        for (const auto& item : saved_categories)
+        {
+            std::string name = item.get<std::string>();
+            if (!loaded.add_category(name) || loaded.custom_categories.back() != name) return false;
+        }
+        const auto categories = loaded.all_categories();
         std::vector<Note> loaded_notes;
         for (const json& entry : saved_notes) // Читаем все заметки во временный список.
         {
             const json& id = entry.at("id");
-            if (!is_valid_id(id, 0)) // Проверка ID заметки. Ноль допустим для записи без номера.
+            if (entry.size() != 5 || !is_valid_id(id)) // У заметки ровно четыре поля.
             {
                 return false;
             }
@@ -209,14 +227,17 @@ bool AppData::load(const std::string& filename)
             {
                 return false;
             }
+            std::string category = entry.at("category").get<std::string>();
+            if (!category.empty() && std::find(categories.begin(), categories.end(), category) == categories.end()) return false;
             loaded_notes.emplace_back(title, description, id.get<int>(), created_date);
+            loaded_notes.back().set_category(category);
         }
 
         std::vector<Task> loaded_tasks;
         for (const json& entry : saved_tasks) // Читаем все задачи во временный список.
         {
             const json& id = entry.at("id");
-            if (!is_valid_id(id, 0)) // Проверка ID задачи. Ноль допустим для записи без номера.
+            if (entry.size() != 9 || !is_valid_id(id)) // У задачи ещё два поля: done и deadline.
             {
                 return false;
             }
@@ -230,17 +251,24 @@ bool AppData::load(const std::string& filename)
             }
             Task& task = loaded_tasks.emplace_back(title, description, id.get<int>(), created_date);
 
-            if (entry.at("done").get<bool>()) // Проверка, отмечена ли задача как выполненная.
+            std::string category = entry.at("category").get<std::string>();
+            if (!category.empty() && std::find(categories.begin(), categories.end(), category) == categories.end()) return false;
+            task.set_category(category);
+            task.set_important(entry.at("important").get<bool>());
+            bool done = entry.at("done").get<bool>();
+            const json& completed = entry.at("completed");
+            if (done)
             {
-                task.mark_done();
+                if (completed.size() != 2 || !task.mark_done({completed.at("date").get<std::string>(), completed.at("time").get<std::string>()})) return false;
             }
+            else if (!completed.is_null()) return false;
 
             const json& deadline = entry.at("deadline");
             if (!deadline.is_null()) // Проверка, что для этой задачи сохранён срок.
             {
                 const std::string date = deadline.at("date").get<std::string>();
                 const std::string time = deadline.at("time").get<std::string>();
-                if (date.empty() || !task.set_deadline(date, time)) // Проверка непустой даты и корректного срока.
+                if (deadline.size() != 2 || date.empty() || !task.set_deadline(date, time))
                 {
                     return false;
                 }
@@ -248,14 +276,14 @@ bool AppData::load(const std::string& filename)
         }
 
         const int required_next_id = minimum_next_id(loaded_notes, loaded_tasks);
-        if (required_next_id == 0) // Проверка отрицательных и повторяющихся ID в обоих списках.
+        const int loaded_next_id = saved_next_id.get<int>();
+        if (required_next_id == 0 || loaded_next_id < required_next_id)
         {
             return false;
         }
-        // Если счётчик в файле отстал, используем первый свободный ID после записей.
-        const int loaded_next_id = std::max(saved_next_id.get<int>(), required_next_id);
         notes.swap(loaded_notes);
         tasks.swap(loaded_tasks);
+        custom_categories.swap(loaded.custom_categories);
         next_id = loaded_next_id;
         return true;
     }
@@ -263,4 +291,57 @@ bool AppData::load(const std::string& filename)
     {
         return false;
     }
+}
+
+std::vector<std::string> AppData::all_categories() const
+{
+    std::vector<std::string> result = {"Работа", "Учёба", "Личное", "Хобби"};
+    result.insert(result.end(), custom_categories.begin(), custom_categories.end());
+    return result;
+}
+
+bool AppData::add_category(const std::string& name)
+{
+    size_t first = name.find_first_not_of(" \t\r\n");
+    size_t last = name.find_last_not_of(" \t\r\n");
+    if (first == std::string::npos) return false;
+    std::string clean = name.substr(first, last - first + 1);
+    if (!is_valid_text(clean) || clean.size() > 60) return false;
+    auto categories = all_categories();
+    if (std::find(categories.begin(), categories.end(), clean) != categories.end()) return false;
+    custom_categories.push_back(clean);
+    return true;
+}
+
+bool AppData::set_record_category(int id, const std::string& category)
+{
+    auto categories = all_categories();
+    if (!category.empty() && std::find(categories.begin(), categories.end(), category) == categories.end()) return false;
+    for (Note& note : notes) if (note.get_id() == id) { note.set_category(category); return true; }
+    for (Task& task : tasks) if (task.get_id() == id) { task.set_category(category); return true; }
+    return false;
+}
+
+bool AppData::rename_category(const std::string& old_name, const std::string& new_name)
+{
+    auto it = std::find(custom_categories.begin(), custom_categories.end(), old_name);
+    if (it == custom_categories.end()) return false;
+    size_t index = it - custom_categories.begin();
+    if (!add_category(new_name)) return false;
+    std::string clean = custom_categories.back();
+    custom_categories.pop_back();
+    custom_categories[index] = clean;
+    for (Note& note : notes) if (note.get_category() == old_name) note.set_category(clean);
+    for (Task& task : tasks) if (task.get_category() == old_name) task.set_category(clean);
+    return true;
+}
+
+bool AppData::remove_category(const std::string& name)
+{
+    auto it = std::find(custom_categories.begin(), custom_categories.end(), name);
+    if (it == custom_categories.end()) return false;
+    custom_categories.erase(it);
+    for (Note& note : notes) if (note.get_category() == name) note.set_category("");
+    for (Task& task : tasks) if (task.get_category() == name) task.set_category("");
+    return true;
 }

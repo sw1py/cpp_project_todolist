@@ -1,4 +1,23 @@
 #include "deadlines.h"
+#include <ctime>
+#include <cstdio>
+
+Deadline current_moment()
+{
+    std::time_t now = std::time(nullptr);
+    std::tm* local = std::localtime(&now);
+    if (!local) return {};
+    char date[16], time[6];
+    std::strftime(date, sizeof(date), "%d.%m.%Y", local);
+    std::strftime(time, sizeof(time), "%H:%M", local);
+    return {date, time};
+}
+
+std::string deadline_key(const Deadline& deadline)
+{
+    return deadline.date.substr(6, 4) + deadline.date.substr(3, 2) +
+           deadline.date.substr(0, 2) + deadline.time;
+}
 
 bool is_valid_deadline(const Deadline& deadline)
 {

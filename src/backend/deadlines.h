@@ -11,6 +11,9 @@ struct Deadline
     std::string time; // чч:мм
 };
 
+Deadline current_moment();
+std::string deadline_key(const Deadline& deadline);
+
 bool is_valid_deadline(const Deadline& deadline);
 
 bool days_left(const Deadline &deadline, int &days, const new_Date &from = today());

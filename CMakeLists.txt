@@ -63,7 +63,3 @@ else()
     target_link_libraries(${TARGET} PRIVATE ${FLTK_LIBRARIES})
 endif()
 
-# Копирование ресурсов. Учтите: этот блок копирует ВСЁ содержимое
-# исходной папки (включая .cpp, .h, CMakeLists.txt) в build-папку.
-# Если нужны только ресурсы (картинки, шрифты) — укажите конкретную подпапку,
-# например ${PROJECT_SOURCE_DIR}/resources
