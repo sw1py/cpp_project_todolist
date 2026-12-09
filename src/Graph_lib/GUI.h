@@ -55,6 +55,8 @@ public:
 
   virtual void attach (Window&) = 0;
 
+  void set_callback_data (Address data);
+
   Window& window () { return *own; }
 
   Point loc;
@@ -88,12 +90,17 @@ struct Button : Widget
 
 struct In_box : Widget
 {
-  In_box(Point xy, int w, int h, const std::string& s) : Widget{xy, w, h, s, nullptr} {}
+  In_box(Point xy, int w, int h, const std::string& s, bool multiline = false)
+      : Widget{xy, w, h, s, nullptr}, multiline{multiline} {}
 
   int get_int ();
   std::string get_string ();
+  void put (const std::string& text);
 
   void attach (Window& win);
+
+private:
+  bool multiline;
 };
 
 //------------------------------------------------------------------------------
@@ -106,6 +113,21 @@ struct Out_box : Widget
   void put (const std::string&);
 
   void attach (Window& win);
+};
+
+//------------------------------------------------------------------------------
+
+struct List_box : Widget
+{
+  List_box(Point xy, int w, int h, Callback cb = nullptr) : Widget{xy, w, h, cb} {}
+
+  void attach (Window& win) override;
+  void add_line (const std::string& text, int record_number = 0);
+  int selected_record ();
+  void clear ();
+
+private:
+  std::vector<int> record_numbers;
 };
 
 //------------------------------------------------------------------------------

@@ -1,13 +1,17 @@
 #include <sstream>
 #include <string>
+#include <FL/Fl_Browser.H>
 
 #include "GUI.h"
 
 using namespace Graph_lib;
 
+void Widget::set_callback_data(Address data) { pw->user_data(data); }
+
 void Button::attach(Window& win)
 {
-  pw = new Fl_Button{loc.x, loc.y, width, height, label.c_str()};
+  pw = new Fl_Button{loc.x, loc.y, width, height};
+  pw->copy_label(label.c_str());
   pw->callback(reinterpret_cast<Fl_Callback*>(do_it), this);  // pass this widget
   own = &win;
 }
@@ -27,9 +31,17 @@ std::string In_box::get_string()
   return std::string(pi.value());
 }
 
+void In_box::put(const std::string& text) { reference_to<Fl_Input>(pw).value(text.c_str()); }
+
 void In_box::attach(Window& win)
 {
-  pw = new Fl_Input{loc.x, loc.y, width, height, label.c_str()};
+  auto* input = new Fl_Input{loc.x, loc.y, width, height, label.c_str()};
+  if (multiline)
+  {
+    input->type(FL_MULTILINE_INPUT);
+    input->wrap(1);
+  }
+  pw = input;
   own = &win;
 }
 
@@ -47,6 +59,42 @@ void Out_box::attach(Window& win)
 {
   pw = new Fl_Output{loc.x, loc.y, width, height, label.c_str()};
   own = &win;
+}
+
+void List_box::attach(Window& win)
+{
+  auto* browser = new Fl_Browser{loc.x, loc.y, width, height};
+  browser->format_char(0);
+  browser->column_char(0);
+  if (do_it)
+  {
+    browser->type(FL_HOLD_BROWSER);
+    browser->when(FL_WHEN_RELEASE_ALWAYS);
+    browser->callback(reinterpret_cast<Fl_Callback*>(do_it), this);
+  }
+  pw = browser;
+  own = &win;
+}
+
+void List_box::add_line(const std::string& text, int record_number)
+{
+  record_numbers.push_back(record_number);
+  reference_to<Fl_Browser>(pw).add(text.c_str());
+}
+
+int List_box::selected_record()
+{
+  const int row = reference_to<Fl_Browser>(pw).value();
+  if (row <= 0 || static_cast<std::size_t>(row) > record_numbers.size())
+    return 0;
+
+  return record_numbers[row - 1];
+}
+
+void List_box::clear()
+{
+  reference_to<Fl_Browser>(pw).clear();
+  record_numbers.clear();
 }
 
 int Menu::attach(Button& b)

@@ -42,10 +42,13 @@ add_executable(
     src/graphmonth.cpp
     src/back_button.cpp
     src/list_screen.cpp
+    src/task_screen.cpp
     src/backend/Task.cpp 
     src/backend/Note.cpp
     src/backend/date.cpp
+    src/backend/calendar.cpp
     src/backend/deadlines.cpp
+    src/backend/storage.cpp
 )
 
 # target_include_directories для ваших исходников Graph_lib оставляем

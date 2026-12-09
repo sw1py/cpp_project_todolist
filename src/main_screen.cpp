@@ -1,14 +1,19 @@
 #include "main_screen.h"
 #include "design.h"
 #include "Graph_lib/Graph.h"
-#include <iostream>
+#include <filesystem>
+#include <stdexcept>
+#include <utility>
 #include "dead_graph.h"
 #include "list_screen.h"
 
 
-MainScreen::MainScreen(Graph_lib::Window& window, int num_t, int num_r, RightPanel& right_panel_vector)
+MainScreen::MainScreen(Graph_lib::Window& window, int num_t, int num_r)
     : window_ref(window), number_of_tasks(num_t), number_of_records(num_r),
-      my_panel(right_panel_vector), our_month_graph(today()), list_screen {window, this} 
+      my_panel(5), our_month_graph(calendar.selected()),
+      prev_month_button {CalStyle::prev_month_position, "<", -1, *this},
+      next_month_button {CalStyle::next_month_position, ">", 1, *this},
+      list_screen {window, this, data}
     , right_separator {MSStyle::highest_point_right_separator, MSStyle::low_point_right_separator}
     , high_separator  {MSStyle::left_point_high_separator, MSStyle::right_point_high_separator}
     , low_separator {MSStyle::left_point_low_separator, MSStyle::right_point_low_separator}
@@ -27,7 +32,31 @@ MainScreen::MainScreen(Graph_lib::Window& window, int num_t, int num_r, RightPan
     set_line_style(right_board, Style::border_pixel_count, Graph_lib::Line_style::solid);
     set_line_style(calendar_high_sep, CalStyle::calendar_table_pixel_count, Graph_lib::Line_style::solid);
     
-    local_date = today();
+    window_ref.attach(prev_month_button);
+    window_ref.attach(next_month_button);
+    prev_month_button.hide();
+    next_month_button.hide();
+
+    for (int col = 0; col < Utils::days_in_week; ++col)
+    {
+        const Graph_lib::Point position {
+            CalStyle::w_lt_first_day + col * CalStyle::day_w + CalStyle::weekday_inset,
+            CalStyle::weekday_y
+        };
+        auto label = std::make_unique<Graph_lib::Text>(position, CalStyle::weekday_names[col]);
+        label->set_font(CalStyle::weekday_font);
+        label->set_font_size(CalStyle::weekday_font_size);
+        weekday_labels.push_back(std::move(label));
+    }
+
+    if (std::filesystem::exists(data_filename))
+    {
+        if (!data.load(data_filename))
+            throw std::runtime_error(std::string("Не удалось прочитать ") + data_filename);
+
+        number_of_tasks = static_cast<int>(data.tasks.size());
+        number_of_records = static_cast<int>(data.notes.size());
+    }
 
     our_month_graph.month_name_graph.set_font_size(20);
  };
@@ -44,7 +73,8 @@ void MainScreen::set_number_records(int new_number_records)
 
 void MainScreen::set_date(const new_Date& date)
 {
-    local_date = date;
+    if (calendar.select(date))
+        calendar.go_to(date.year, date.month);
 }
 
 int MainScreen::get_number_of_tasks()
@@ -64,7 +94,7 @@ GraphMonth& MainScreen::get_month_graph()
 
 const new_Date& MainScreen::get_date()
 {
-    return local_date;
+    return calendar.selected();
 }
 
 ListScreen& MainScreen::get_list_screen_ref()
@@ -73,73 +103,88 @@ ListScreen& MainScreen::get_list_screen_ref()
     return list_screen_ref;
 }
 
+bool MainScreen::save_records(AppData& changed)
+{
+    if (!changed.save(data_filename))
+        return false;
+
+    data = std::move(changed);
+    number_of_tasks = static_cast<int>(data.tasks.size());
+    number_of_records = static_cast<int>(data.notes.size());
+    return true;
+}
+
 void MainScreen::change_another_dl_count(int new_dl_count)
 {
     my_panel.set_number_deadline(new_dl_count);
-    std::cout << "New deadline count: " << my_panel.get_number_deadline() << std::endl;
     refresh();
 }
 
 void MainScreen::build_widgets()
-{   
-    std::cout << "go to the build\n";
-    for (auto& d : days) 
-    {
-        window_ref.detach(*d);
-    }
-    std::cout << "detached days\n";
-    days.clear();
-    std::cout << "deleted days\n";
-
+{
     for (auto& db : deadline_buttons)
-    {   
-        std::cout << "detached deadline\n";
+    {
         window_ref.detach(*db);
+        db->schedule_deletion();
     }
     deadline_buttons.clear();
-    std::cout << "cleared deadlines vector\n";
-    my_panel.right_panel_vector.clear();
 
-        const MonthInfo& mf = our_month_graph.get_month_format();
-        const int day_count = mf.days;
-        int day_number = 1;
+    for (int i = 0; i < my_panel.get_number_deadline(); ++i)
+    {
+        Graph_lib::Point shift {0, i * MSStyle::h_deadline};
+        auto db = std::make_unique<DeadlButton>(
+            MSStyle::first_design_point + shift,
+            MSStyle::w_deadline, MSStyle::h_deadline,
+            "Deadline", i);
 
-        for (int row = 0; row < Utils::count_rows && day_number <= day_count; ++row)
+        deadline_buttons.push_back(std::move(db));
+    }
+}
+
+void MainScreen::rebuildDays()
+{
+    for (auto& day : days)
+    {
+        window_ref.detach(*day);
+        day->schedule_deletion();
+    }
+    days.clear();
+
+    our_month_graph.set_date(calendar.selected());
+    const MonthInfo month = our_month_graph.get_month_format();
+    int day_number = 1;
+
+    for (int row = 0; row < Utils::count_rows && day_number <= month.days; ++row)
+    {
+        const int first_col = row == 0 ? month.first_weekday - 1 : 0;
+        for (int col = first_col; col < Utils::days_in_week && day_number <= month.days; ++col)
         {
-            const int col_start = (row == 0) ? mf.first_weekday : 0;
-            for (int col = col_start; col < Utils::days_in_week && day_number <= day_count; ++col)
-            {
-
-                Graph_lib::Point pos = CalStyle::lt_first_day
-                    + Graph_lib::Point{col * CalStyle::day_w, row * CalStyle::day_h};
-
-                auto day = std::make_unique<Day>(
-                    pos, CalStyle::day_w, CalStyle::day_h,
-                    std::to_string(day_number),
-                    Day::day_callback, day_number, this);
-
-                days.push_back(std::move(day));                             
-                
-                ++day_number;
-                std::cout << "created day " << day_number << std::endl;
-            }
-
+            const Graph_lib::Point position = CalStyle::lt_first_day +
+                Graph_lib::Point{col * CalStyle::day_w, row * CalStyle::day_h};
+            auto day = std::make_unique<Day>(position, CalStyle::day_w, CalStyle::day_h,
+                std::to_string(day_number), Day::day_callback, day_number, this);
+            days.push_back(std::move(day));
+            window_ref.attach(*days.back());
+            ++day_number;
         }
+    }
+    window_ref.redraw_all();
+}
 
+void MainScreen::change_month(int step)
+{
+    const int year = calendar.year();
+    const int month = calendar.month();
+    if (step < 0)
+        calendar.prev_month();
+    else
+        calendar.next_month();
 
-        for (int i = 0; i < my_panel.get_number_deadline(); ++i)
-        {
-            Graph_lib::Point shift {0, i * MSStyle::h_deadline};
-            auto db = std::make_unique<DeadlButton>(
-                MSStyle::first_design_point + shift,
-                MSStyle::w_deadline, MSStyle::h_deadline,
-                "Deadline", i);
+    if (year == calendar.year() && month == calendar.month())
+        return;
 
-            deadline_buttons.push_back(std::move(db));
-            my_panel.right_panel_vector.push_back(*deadline_buttons.back()); 
-
-            std::cout << "created deadline " << i << std::endl;
-        }
+    calendar.select({calendar.year(), calendar.month(), 1});
+    rebuildDays();
 }
 
 void MainScreen::attach_to()
@@ -161,8 +206,12 @@ void MainScreen::attach_to()
     for (auto& db : deadline_buttons)
         window_ref.attach(*db);
 
-    for (auto& d : days)
-        window_ref.attach(*d);
+    for (auto& label : weekday_labels)
+        window_ref.attach(*label);
+
+    prev_month_button.show();
+    next_month_button.show();
+    rebuildDays();
 
 }
 
@@ -179,9 +228,14 @@ void MainScreen::detach_from()
     window_ref.detach(low_separator);
     window_ref.detach(calendar_high_sep);
 
+    for (auto& label : weekday_labels)
+        window_ref.detach(*label);
+
+    prev_month_button.hide();
+    next_month_button.hide();
+
     for (auto& db : deadline_buttons)
         window_ref.detach(*db);
-    my_panel.right_panel_vector.clear();   // только view, не удаляет
 
     for (auto& d : days)
         window_ref.detach(*d);

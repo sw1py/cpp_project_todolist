@@ -22,10 +22,7 @@ new_Date local_date {2008, 1, 60};
 int count_t {};
 int count_r {};
 
-RightPanel panel {5};
-
-
-MainScreen our_main_scr {main_tab_ref, count_t, count_r, panel};
+MainScreen our_main_scr {main_tab_ref, count_t, count_r};
 
 our_main_scr.attach_to();
 

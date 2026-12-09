@@ -16,6 +16,11 @@ void Day::day_callback(Graph_lib::Address pw, Graph_lib::Address ptr)
 
 void Day::on_click_day()
 {
-    owner->get_list_screen_ref().attach_to();
+    new_Date selected = owner->get_date();
+    selected.day = day_number;
+    owner->set_date(selected);
+    ListScreen& list = owner->get_list_screen_ref();
+    list.set_date(selected);
     owner->detach_from();
+    list.attach_to();
 }
