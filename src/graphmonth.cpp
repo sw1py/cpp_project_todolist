@@ -7,7 +7,6 @@ month_name_graph(CalStyle::ll_month_name, month_name(ld.month)), local_date(ld)
     our_form = month_info(local_date.year, local_date.month);
 }
 
-
 MonthInfo GraphMonth::get_month_format()
 {
     return our_form;
