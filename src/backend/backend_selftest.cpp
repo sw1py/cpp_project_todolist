@@ -1,4 +1,5 @@
 #include "storage.h"  // Данные и функции бэкенда
+#include "Overdue_deadline.h"
 #ifdef NDEBUG
 #undef NDEBUG // В тесте проверки должны работать и в Release-сборке.
 #endif
@@ -81,6 +82,46 @@ int main()
 	std::ofstream(bad_file) << "{\"next_id\":1}";
 	assert(!loaded.load(bad_file));
 	assert(loaded.tasks.size() == 4);
+
+	// Проверяем просроченные задачи и сохранение изменений.
+	AppData overdue_data;
+	for (int i = 0; i < 5; ++i)
+		assert(add_task(overdue_data.tasks, overdue_data.next_id, "Задача", "", "01.01.2000"));
+	assert(overdue_data.tasks[0].set_deadline("02.01.2000", "10:00"));
+	assert(overdue_data.tasks[1].set_deadline("01.01.2000", "10:00"));
+	assert(overdue_data.tasks[2].set_deadline("01.01.9999", "10:00"));
+	assert(overdue_data.tasks[3].set_deadline("01.01.2000", "10:00"));
+	assert(overdue_data.tasks[3].mark_done({"01.01.2000", "11:00"}));
+	auto overdue = get_overdue(overdue_data);
+	assert(overdue.size() == 2);
+	assert(overdue[0].get_id() == 2 && overdue[1].get_id() == 1);
+
+	const std::string missing_file = (directory / "missing" / "data.json").string();
+	assert(!complete_overdue(overdue_data, 1, missing_file));
+	assert(!overdue_data.tasks[0].is_done());
+	assert(!reschedule_overdue(overdue_data, 1, "01.01.9999", "12:00", missing_file));
+	assert(overdue_data.tasks[0].get_deadline().date == "02.01.2000");
+	assert(!reschedule_overdue(overdue_data, 1, "ошибка", "12:00", valid_file));
+	assert(!complete_overdue(overdue_data, 3, valid_file));
+	assert(!complete_overdue(overdue_data, 4, valid_file));
+	assert(!complete_overdue(overdue_data, 0, valid_file));
+	assert(!complete_overdue(overdue_data, 99, valid_file));
+	assert(!complete_overdue(overdue_data, 1, ""));
+
+	assert(complete_overdue(overdue_data, 1, valid_file));
+	assert(overdue_data.tasks[0].is_done());
+	AppData reloaded;
+	assert(reloaded.load(valid_file));
+	assert(reloaded.tasks[0].is_done());
+	assert(is_valid_deadline(reloaded.tasks[0].get_completed()));
+	assert(reschedule_overdue(overdue_data, 2, "01.01.9999", "12:00", valid_file));
+	assert(reloaded.load(valid_file));
+	assert(reloaded.tasks[1].get_deadline().date == "01.01.9999");
+	assert(get_overdue(overdue_data).empty());
+	assert(!reschedule_overdue(overdue_data, 2, "", "", valid_file));
+	assert(overdue_data.tasks[4].set_deadline("01.01.2000", "10:00"));
+	assert(reschedule_overdue(overdue_data, 5, "", "", valid_file));
+	assert(overdue_data.tasks[4].get_deadline().date.empty());
 
 	std::filesystem::remove(bad_file);
 	std::filesystem::remove(valid_file);

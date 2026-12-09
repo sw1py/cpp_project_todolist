@@ -4,11 +4,12 @@
 Deadline current_moment()
 {
     std::time_t now = std::time(nullptr);
+    if (now == static_cast<std::time_t>(-1)) return {};
     std::tm* local = std::localtime(&now);
     if (!local) return {};
     char date[16], time[6];
-    std::strftime(date, sizeof(date), "%d.%m.%Y", local);
-    std::strftime(time, sizeof(time), "%H:%M", local);
+    if (std::strftime(date, sizeof(date), "%d.%m.%Y", local) == 0 ||
+        std::strftime(time, sizeof(time), "%H:%M", local) == 0) return {};
     return {date, time};
 }
 
