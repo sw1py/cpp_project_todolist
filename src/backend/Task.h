@@ -44,9 +44,15 @@ struct TaskStats
     int total = 0, done = 0, done_on_time = 0, done_late = 0;
     int done_no_deadline = 0, overdue_open = 0, pending = 0, no_deadline = 0;
     double missed_percent() const;
+    // true, если есть задачи со сроком, по которым можно посчитать процент.
+    bool has_data() const;
 };
 
 bool is_overdue(const Task& task, const Deadline& now);
+
+// Сколько задач из списка выполнено и сколько просрочено (для пиктограмм в календаре).
+int count_done(const std::vector<Task>& tasks);
+int count_overdue(const std::vector<Task>& tasks, const Deadline& now);
 TaskStats compute_task_stats(const std::vector<Task>& tasks, const Deadline& now,
                              const std::string& category = "", const std::string& from_date = "",
                              const std::string& to_date = "");

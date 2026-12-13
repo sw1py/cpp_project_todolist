@@ -18,7 +18,6 @@ endif()
 
 find_package(FLTK CONFIG QUIET)
 if(NOT TARGET fltk::fltk OR NOT TARGET fltk::images)
-    # Некоторые установки предоставляют только заголовки и библиотеки FLTK.
     set(FLTK_SKIP_OPENGL TRUE)
     set(FLTK_SKIP_FORMS TRUE)
     set(FLTK_SKIP_FLUID TRUE)
@@ -43,6 +42,9 @@ add_executable(
     src/back_button.cpp
     src/list_screen.cpp
     src/task_screen.cpp
+    src/record_menu.cpp
+    src/overdue_screen.cpp
+    src/stats_screen.cpp
     src/backend/Task.cpp 
     src/backend/Note.cpp
     src/backend/date.cpp

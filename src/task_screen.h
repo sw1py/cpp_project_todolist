@@ -19,6 +19,13 @@ public:
 
 private:
     static void save_callback(Graph_lib::Address, Graph_lib::Address owner);
+    static void add_category_callback(Graph_lib::Address, Graph_lib::Address owner);
+    static void rename_category_callback(Graph_lib::Address, Graph_lib::Address owner);
+    static void remove_category_callback(Graph_lib::Address, Graph_lib::Address owner);
+    void add_category();
+    void rename_category();
+    void remove_category();
+    void fill_categories(const std::string& selected);
     Note* find_entry(AppData& source) const;
     void save();
     void show_error(const std::string& message);
@@ -44,6 +51,16 @@ private:
     Graph_lib::Out_box date_output;
     Graph_lib::In_box time_input;
     Graph_lib::Out_box error_output;
+
+    // Категория и важность
+    Graph_lib::Text category_label;
+    Graph_lib::Text new_category_label;
+    Graph_lib::Choice_box category_choice;
+    Graph_lib::Check_box important_check;
+    Graph_lib::In_box new_category_input;
+    Graph_lib::Button add_category_button;
+    Graph_lib::Button rename_category_button;
+    Graph_lib::Button remove_category_button;
 };
 
 #endif

@@ -132,6 +132,37 @@ private:
 
 //------------------------------------------------------------------------------
 
+// Выпадающий список (Fl_Choice). Строки храним у себя, чтобы вернуть текст как есть.
+struct Choice_box : Widget
+{
+  Choice_box(Point xy, int w, int h) : Widget{xy, w, h, nullptr} {}
+
+  void attach (Window& win) override;
+  void add_line (const std::string& text);
+  void select (int index);
+  int selected_index ();          // -1, если ничего не выбрано
+  std::string get_string ();      // текст выбранной строки
+  void clear ();
+
+private:
+  std::vector<std::string> lines;
+};
+
+//------------------------------------------------------------------------------
+
+// Флажок (Fl_Check_Button) с подписью справа.
+struct Check_box : Widget
+{
+  Check_box(Point xy, int w, int h, const std::string& label, Callback cb = nullptr)
+      : Widget{xy, w, h, label, cb} {}
+
+  void attach (Window& win) override;
+  bool is_checked ();
+  void set_checked (bool value);
+};
+
+//------------------------------------------------------------------------------
+
 struct Menu : Widget
 {
   enum Kind

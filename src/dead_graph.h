@@ -3,37 +3,25 @@
 #include "Graph_lib/GUI.h"
 #include "design.h"
 
+class MainScreen;
+
+// Кнопка ближайшего дедлайна на правой панели
 class DeadlButton : public Graph_lib::Button
 {
 public:
     
-    DeadlButton(Graph_lib::Point xy,const int w,const int h, const std::string& deadline, int dn);
+    DeadlButton(Graph_lib::Point xy,const int w,const int h, const std::string& deadline,
+                int task_id, MainScreen* owner);
 
     static void callback_dl(Graph_lib::Address pw, Graph_lib::Address ptr);
 
     void on_click_dl();
 
 private:
-    
-    [[maybe_unused]] int deadline_number;
+
+    int task_id;       // ID задачи, к которой относится дедлайн
+    MainScreen* owner; // главный экран, чтобы открыть меню записи
 
 };
-
-class RightPanel 
-{
-public:
-    RightPanel(int num_dead); 
-
-    int get_number_deadline();
-
-    void set_number_deadline(int count_dl);
-
-private:
-    
-    int count_of_deadline;
-
-};
-
-
 
 #endif

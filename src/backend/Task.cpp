@@ -178,10 +178,37 @@ bool is_overdue(const Task& task, const Deadline& now)
            deadline_key(task.get_deadline()) < deadline_key(now);
 }
 
+int count_done(const std::vector<Task>& tasks)
+{
+    int count = 0;
+    for (const Task& task : tasks)
+    {
+        if (task.is_done())
+            ++count;
+    }
+    return count;
+}
+
+int count_overdue(const std::vector<Task>& tasks, const Deadline& now)
+{
+    int count = 0;
+    for (const Task& task : tasks)
+    {
+        if (is_overdue(task, now))
+            ++count;
+    }
+    return count;
+}
+
 double TaskStats::missed_percent() const
 {
     int count = done_on_time + done_late + overdue_open;
     return count == 0 ? 0 : 100.0 * (done_late + overdue_open) / count;
+}
+
+bool TaskStats::has_data() const
+{
+    return done_on_time + done_late + overdue_open > 0;
 }
 
 TaskStats compute_task_stats(const std::vector<Task>& tasks, const Deadline& now,

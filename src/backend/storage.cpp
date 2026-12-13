@@ -345,3 +345,42 @@ bool AppData::remove_category(const std::string& name)
     for (Task& task : tasks) if (task.get_category() == name) task.set_category("");
     return true;
 }
+
+bool AppData::remove_record(int id)
+{
+    if (remove_note(notes, id)) // Сначала ищем среди заметок.
+    {
+        return true;
+    }
+    return remove_task(tasks, id);
+}
+
+bool AppData::complete_task(int id)
+{
+    Task* task = find_task_by_id(tasks, id);
+    if (!task || task->is_done()) // Проверка, что задача есть и ещё не выполнена.
+    {
+        return false;
+    }
+    return task->mark_done(current_moment());
+}
+
+int AppData::record_index(int id, bool is_task) const
+{
+    if (is_task)
+    {
+        for (std::size_t i = 0; i < tasks.size(); ++i) // Ищем задачу с нужным ID.
+        {
+            if (tasks[i].get_id() == id)
+                return static_cast<int>(i);
+        }
+        return -1;
+    }
+
+    for (std::size_t i = 0; i < notes.size(); ++i) // Ищем заметку с нужным ID.
+    {
+        if (notes[i].get_id() == id)
+            return static_cast<int>(i);
+    }
+    return -1;
+}

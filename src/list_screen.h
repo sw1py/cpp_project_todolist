@@ -16,20 +16,20 @@ public:
 
     void set_date(const new_Date& date);
 
-    void attach_to();
+    void attach_to() override;
     
-    void detach_from();
+    void detach_from() override;
     
-    void refresh();
+    void refresh() override;
 
-    ~ListScreen() noexcept = default;
+    // Открывает карточку записи. index — номер в data.tasks или data.notes, -1 — новая запись.
+    bool open_card(bool is_task, int index);
 
 private:
     static void task_selected(Graph_lib::Address, Graph_lib::Address owner);
     static void note_selected(Graph_lib::Address, Graph_lib::Address owner);
     static void add_task_clicked(Graph_lib::Address, Graph_lib::Address owner);
     static void add_note_clicked(Graph_lib::Address, Graph_lib::Address owner);
-    void open_card(bool is_task, int index);
    
     Graph_lib::Window& window_ref;
     new_Date ls_date;

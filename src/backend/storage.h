@@ -20,6 +20,15 @@ struct AppData
     bool remove_category(const std::string& name);
     bool set_record_category(int id, const std::string& category);
 
+    // Удаляет заметку или задачу с этим ID. false, если такой записи нет.
+    bool remove_record(int id);
+
+    // Отмечает задачу выполненной сейчас. false, если задачи нет или она уже выполнена.
+    bool complete_task(int id);
+
+    // Номер записи в списке tasks (is_task == true) или notes. -1, если записи нет.
+    int record_index(int id, bool is_task) const;
+
     bool save(const std::string& filename) const;
 
     // Заменяет списки и счётчик только после успешного чтения файла.

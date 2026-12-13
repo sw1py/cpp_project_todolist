@@ -113,6 +113,94 @@ namespace TSStyle
     inline constexpr int time_x {220};
     inline constexpr int save_width {130};
     inline constexpr int save_y {h_size - margin - 34};
+
+    // Строка с категорией и флажком «Важно»
+    inline constexpr int description_height {170};
+    inline constexpr int category_y {365};
+    inline constexpr int category_w {180};
+    inline constexpr int important_x {220};
+    inline constexpr int important_w {100};
+    inline constexpr int new_category_x {330};
+    inline constexpr int new_category_w {120};
+    inline constexpr int add_category_x {new_category_x + new_category_w + 5};
+    inline constexpr int add_category_w {30};
+    inline constexpr int rename_category_x {add_category_x + add_category_w + 5};
+    inline constexpr int rename_category_w {70};
+    inline constexpr int remove_category_x {rename_category_x + rename_category_w + 5};
+    inline constexpr int remove_category_w {w_size - margin - remove_category_x};
+    inline const Graph_lib::Point category_label {margin, 358};
+    inline const Graph_lib::Point new_category_label {new_category_x, 358};
+}
+
+// Пиктограммы в клетке дня
+namespace DayStyle
+{
+    inline constexpr int icon_size {10};
+    inline constexpr int icon_bottom_shift {18}; // от нижнего края клетки до верха пиктограммы
+    inline constexpr int task_icon_x {10};
+    inline constexpr int note_icon_x {40};
+    inline constexpr int count_x_shift {14};      // от пиктограммы до числа
+    inline constexpr int count_font_size {12};
+}
+
+// Кнопки над дедлайнами на правой панели
+namespace RPStyle
+{
+    inline constexpr int x {w_size - MSStyle::right_shift + 10};
+    inline constexpr int button_w {130};
+    inline constexpr int button_h {30};
+    inline constexpr int overdue_y {30};
+    inline constexpr int stats_y {70};
+    inline constexpr int important_y {110};
+    inline const Graph_lib::Point deadlines_title {x, 265};
+}
+
+// Меню записи
+namespace RMStyle
+{
+    inline constexpr int margin {LSStyle::margin};
+    inline constexpr int button_w {250};
+    inline constexpr int button_h {36};
+    inline constexpr int first_button_y {200};
+    inline constexpr int button_step {46};
+    inline constexpr int error_y {350};
+    inline const Graph_lib::Point title_position {margin, 100};
+    inline const Graph_lib::Point info_position {margin, 135};
+    inline const Graph_lib::Point status_position {margin, 165};
+}
+
+// Экран просроченных задач
+namespace OSStyle
+{
+    inline constexpr int margin {LSStyle::margin};
+    inline constexpr int list_y {80};
+    inline constexpr int list_h {270};
+    inline constexpr int list_w {w_size - 2 * margin};
+    inline constexpr int field_y {385};
+    inline constexpr int field_h {28};
+    inline constexpr int date_w {150};
+    inline constexpr int time_x {190};
+    inline constexpr int time_w {100};
+    inline constexpr int button_y {430};
+    inline constexpr int button_w {170};
+    inline constexpr int button_h {34};
+    inline constexpr int reschedule_x {margin + button_w + 20};
+    inline constexpr int message_y {480};
+    inline const Graph_lib::Point date_label {margin, 378};
+    inline const Graph_lib::Point time_label {time_x, 378};
+}
+
+// Экран статистики
+namespace SSStyle
+{
+    inline constexpr int margin {LSStyle::margin};
+    inline constexpr int list_y {200};
+    inline constexpr int list_h {h_size - list_y - margin};
+    inline constexpr int list_w {w_size - 2 * margin};
+    inline const Graph_lib::Point total_position {margin, 100};
+    inline const Graph_lib::Point done_position {margin, 130};
+    inline const Graph_lib::Point missed_position {margin, 165};
+    inline const Graph_lib::Point by_category_position {margin, 192};
 }
 
 void set_line_style(Graph_lib::Line& line, int count_of_pixel, Graph_lib::Line_style::Line_style_type any);

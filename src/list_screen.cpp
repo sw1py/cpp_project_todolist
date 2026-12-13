@@ -7,7 +7,7 @@ window_ref(window), main_scr_pd(main_scr), data(app_data),
 high_separator {LSStyle::header_left, LSStyle::header_right},
 column_separator {LSStyle::column_top, LSStyle::column_bottom},
 back_button {LSStyle::back_position, LSStyle::back_width, LSStyle::back_height,
-             "Back", BackButton::back_but_callback, main_scr, this},
+             "Back", main_scr, this},
 date_title {LSStyle::date_position, ""},
 tasks_title {{LSStyle::margin, LSStyle::heading_y}, "Задачи"},
 notes_title {{LSStyle::notes_x, LSStyle::heading_y}, "Заметки"},
@@ -51,30 +51,25 @@ void ListScreen::attach_to()
     task_list.clear();
     note_list.clear();
 
-    bool has_tasks = false;
-    for (std::size_t i = 0; i < data.tasks.size(); ++i)
+    // Задачи и заметки этого дня берём из бэкенда.
+    // В строке списка храним ID записи, чтобы открыть по нему меню записи.
+    const std::vector<Task> tasks = tasks_created_on(data.tasks, date);
+    for (const Task& task : tasks)
     {
-        const Task& task = data.tasks[i];
-        if (task.get_created_date() == date)
-        {
-            task_list.add_line(task.get_title(), static_cast<int>(i + 1));
-            has_tasks = true;
-        }
+        std::string line = task.get_title();
+        if (task.is_important())
+            line = "! " + line;
+        if (task.is_done())
+            line += " (сделано)";
+        task_list.add_line(line, task.get_id());
     }
-    if (!has_tasks)
+    if (tasks.empty())
         task_list.add_line("Нет задач");
 
-    bool has_notes = false;
-    for (std::size_t i = 0; i < data.notes.size(); ++i)
-    {
-        const Note& note = data.notes[i];
-        if (note.get_created_date() == date)
-        {
-            note_list.add_line(note.get_title(), static_cast<int>(i + 1));
-            has_notes = true;
-        }
-    }
-    if (!has_notes)
+    const std::vector<Note> notes = notes_created_on(data.notes, date);
+    for (const Note& note : notes)
+        note_list.add_line(note.get_title(), note.get_id());
+    if (notes.empty())
         note_list.add_line("Нет заметок");
 
     window_ref.attach(high_separator);
@@ -113,16 +108,16 @@ void ListScreen::task_selected(Graph_lib::Address, Graph_lib::Address owner)
 {
     auto& screen = Graph_lib::reference_to<ListScreen>(owner);
     const int record = screen.task_list.selected_record();
-    if (record > 0)
-        screen.open_card(true, record - 1);
+    if (record > 0) // record — это ID задачи
+        screen.main_scr_pd->open_record_menu(record, true, &screen);
 }
 
 void ListScreen::note_selected(Graph_lib::Address, Graph_lib::Address owner)
 {
     auto& screen = Graph_lib::reference_to<ListScreen>(owner);
     const int record = screen.note_list.selected_record();
-    if (record > 0)
-        screen.open_card(false, record - 1);
+    if (record > 0) // record — это ID заметки
+        screen.main_scr_pd->open_record_menu(record, false, &screen);
 }
 
 void ListScreen::add_task_clicked(Graph_lib::Address, Graph_lib::Address owner)
@@ -135,11 +130,13 @@ void ListScreen::add_note_clicked(Graph_lib::Address, Graph_lib::Address owner)
     Graph_lib::reference_to<ListScreen>(owner).open_card(false, -1);
 }
 
-void ListScreen::open_card(bool is_task, int index)
+bool ListScreen::open_card(bool is_task, int index)
 {
     if (task_screen.prepare(ls_date, is_task, index))
     {
         detach_from();
         task_screen.attach_to();
+        return true;
     }
+    return false;
 }

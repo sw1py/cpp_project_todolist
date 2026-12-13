@@ -1,19 +1,24 @@
 #include "main_screen.h"
-#include "design.h"
-#include "Graph_lib/Graph.h"
 #include <filesystem>
 #include <stdexcept>
 #include <utility>
-#include "dead_graph.h"
-#include "list_screen.h"
 
 
-MainScreen::MainScreen(Graph_lib::Window& window, int num_t, int num_r)
-    : window_ref(window), number_of_tasks(num_t), number_of_records(num_r),
-      my_panel(5), our_month_graph(calendar.selected()),
+MainScreen::MainScreen(Graph_lib::Window& window)
+    : window_ref(window), our_month_graph(calendar.selected()),
       prev_month_button {CalStyle::prev_month_position, "<", -1, *this},
       next_month_button {CalStyle::next_month_position, ">", 1, *this},
       list_screen {window, this, data}
+    , record_menu {window, *this, data}
+    , overdue_screen {window, *this, data}
+    , stats_screen {window, *this, data}
+    , overdue_button {{RPStyle::x, RPStyle::overdue_y}, RPStyle::button_w, RPStyle::button_h,
+                      "Просроченные", overdue_clicked}
+    , stats_button {{RPStyle::x, RPStyle::stats_y}, RPStyle::button_w, RPStyle::button_h,
+                    "Статистика", stats_clicked}
+    , important_only {{RPStyle::x, RPStyle::important_y}, RPStyle::button_w, RPStyle::button_h,
+                      "Только важные", important_clicked}
+    , deadlines_title {RPStyle::deadlines_title, "Ближайшие сроки:"}
     , right_separator {MSStyle::highest_point_right_separator, MSStyle::low_point_right_separator}
     , high_separator  {MSStyle::left_point_high_separator, MSStyle::right_point_high_separator}
     , low_separator {MSStyle::left_point_low_separator, MSStyle::right_point_low_separator}
@@ -37,6 +42,17 @@ MainScreen::MainScreen(Graph_lib::Window& window, int num_t, int num_r)
     prev_month_button.hide();
     next_month_button.hide();
 
+    window_ref.attach(overdue_button);
+    window_ref.attach(stats_button);
+    window_ref.attach(important_only);
+    overdue_button.set_callback_data(this);
+    stats_button.set_callback_data(this);
+    important_only.set_callback_data(this);
+    overdue_button.hide();
+    stats_button.hide();
+    important_only.hide();
+    deadlines_title.set_font_size(12);
+
     for (int col = 0; col < Utils::days_in_week; ++col)
     {
         const Graph_lib::Point position {
@@ -53,43 +69,15 @@ MainScreen::MainScreen(Graph_lib::Window& window, int num_t, int num_r)
     {
         if (!data.load(data_filename))
             throw std::runtime_error(std::string("Не удалось прочитать ") + data_filename);
-
-        number_of_tasks = static_cast<int>(data.tasks.size());
-        number_of_records = static_cast<int>(data.notes.size());
     }
 
     our_month_graph.month_name_graph.set_font_size(20);
  };
 
-void MainScreen::set_number_of_tasks(int new_number_of_tasks)
-{
-    number_of_tasks = new_number_of_tasks;
-}
-
-void MainScreen::set_number_records(int new_number_records)
-{
-    number_of_records = new_number_records;
-}
-
 void MainScreen::set_date(const new_Date& date)
 {
     if (calendar.select(date))
         calendar.go_to(date.year, date.month);
-}
-
-int MainScreen::get_number_of_tasks()
-{
-    return number_of_tasks;
-}
-
-int MainScreen::get_number_of_records()
-{
-    return number_of_records;
-}
-
-GraphMonth& MainScreen::get_month_graph()
-{
-    return our_month_graph;
 }
 
 const new_Date& MainScreen::get_date()
@@ -99,8 +87,7 @@ const new_Date& MainScreen::get_date()
 
 ListScreen& MainScreen::get_list_screen_ref()
 {
-    ListScreen& list_screen_ref = list_screen;
-    return list_screen_ref;
+    return list_screen;
 }
 
 bool MainScreen::save_records(AppData& changed)
@@ -109,15 +96,7 @@ bool MainScreen::save_records(AppData& changed)
         return false;
 
     data = std::move(changed);
-    number_of_tasks = static_cast<int>(data.tasks.size());
-    number_of_records = static_cast<int>(data.notes.size());
     return true;
-}
-
-void MainScreen::change_another_dl_count(int new_dl_count)
-{
-    my_panel.set_number_deadline(new_dl_count);
-    refresh();
 }
 
 void MainScreen::build_widgets()
@@ -129,13 +108,20 @@ void MainScreen::build_widgets()
     }
     deadline_buttons.clear();
 
-    for (int i = 0; i < my_panel.get_number_deadline(); ++i)
+    // Ближайшие невыполненные дедлайны, не больше пяти. Кнопок столько же, сколько дедлайнов.
+    const std::vector<Task> upcoming = upcoming_tasks(data.tasks, 5, current_moment(),
+                                                      important_only.is_checked());
+
+    for (std::size_t i = 0; i < upcoming.size(); ++i)
     {
-        Graph_lib::Point shift {0, i * MSStyle::h_deadline};
+        Graph_lib::Point shift {0, static_cast<int>(i) * MSStyle::h_deadline};
+        // На кнопке дата без года и время, например «14.12 18:00».
+        const Deadline& deadline = upcoming[i].get_deadline();
+        const std::string label = deadline.date.substr(0, 5) + " " + deadline.time;
         auto db = std::make_unique<DeadlButton>(
             MSStyle::first_design_point + shift,
             MSStyle::w_deadline, MSStyle::h_deadline,
-            "Deadline", i);
+            label, upcoming[i].get_id(), this);
 
         deadline_buttons.push_back(std::move(db));
     }
@@ -145,12 +131,14 @@ void MainScreen::rebuildDays()
 {
     for (auto& day : days)
     {
+        day->detach_icons(window_ref);
         window_ref.detach(*day);
         day->schedule_deletion();
     }
     days.clear();
 
     our_month_graph.set_date(calendar.selected());
+    const Deadline now = current_moment();
     const MonthInfo month = our_month_graph.get_month_format();
     int day_number = 1;
 
@@ -162,9 +150,18 @@ void MainScreen::rebuildDays()
             const Graph_lib::Point position = CalStyle::lt_first_day +
                 Graph_lib::Point{col * CalStyle::day_w, row * CalStyle::day_h};
             auto day = std::make_unique<Day>(position, CalStyle::day_w, CalStyle::day_h,
-                std::to_string(day_number), Day::day_callback, day_number, this);
+                std::to_string(day_number), day_number, this);
+
+            // Сколько задач и заметок создано в этот день
+            const std::string date = date_to_string({calendar.selected().year, calendar.selected().month, day_number});
+            const std::vector<Task> day_tasks = tasks_created_on(data.tasks, date);
+            day->set_counts(static_cast<int>(day_tasks.size()),
+                            static_cast<int>(notes_created_on(data.notes, date).size()),
+                            count_done(day_tasks), count_overdue(day_tasks, now));
+
             days.push_back(std::move(day));
             window_ref.attach(*days.back());
+            days.back()->attach_icons(window_ref);
             ++day_number;
         }
     }
@@ -211,6 +208,10 @@ void MainScreen::attach_to()
 
     prev_month_button.show();
     next_month_button.show();
+    overdue_button.show();
+    stats_button.show();
+    important_only.show();
+    window_ref.attach(deadlines_title);
     rebuildDays();
 
 }
@@ -238,11 +239,53 @@ void MainScreen::detach_from()
         window_ref.detach(*db);
 
     for (auto& d : days)
+    {
+        d->detach_icons(window_ref);
         window_ref.detach(*d);
+    }
+
+    overdue_button.hide();
+    stats_button.hide();
+    important_only.hide();
+    window_ref.detach(deadlines_title);
 }
 
 void MainScreen::refresh()
 {
     detach_from();
     attach_to();
+}
+
+void MainScreen::open_record_menu(int id, bool is_task, Screen* from)
+{
+    if (record_menu.prepare(id, is_task, from))
+    {
+        from->detach_from();
+        record_menu.attach_to();
+    }
+}
+
+const char* MainScreen::get_data_filename() const
+{
+    return data_filename;
+}
+
+void MainScreen::overdue_clicked(Graph_lib::Address, Graph_lib::Address owner)
+{
+    auto& screen = Graph_lib::reference_to<MainScreen>(owner);
+    screen.detach_from();
+    screen.overdue_screen.attach_to();
+}
+
+void MainScreen::stats_clicked(Graph_lib::Address, Graph_lib::Address owner)
+{
+    auto& screen = Graph_lib::reference_to<MainScreen>(owner);
+    screen.detach_from();
+    screen.stats_screen.attach_to();
+}
+
+void MainScreen::important_clicked(Graph_lib::Address, Graph_lib::Address owner)
+{
+    // Флажок «Только важные» поменялся — перестраиваем кнопки дедлайнов.
+    Graph_lib::reference_to<MainScreen>(owner).refresh();
 }

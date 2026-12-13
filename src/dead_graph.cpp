@@ -1,7 +1,10 @@
 #include "dead_graph.h"
+#include "main_screen.h"
 
-DeadlButton::DeadlButton(Graph_lib::Point xy, const int w,const int h, const std::string& deadline, int dn):
-Graph_lib::Button(xy, w, h, deadline, &DeadlButton::callback_dl), deadline_number(dn)
+DeadlButton::DeadlButton(Graph_lib::Point xy, const int w,const int h, const std::string& deadline,
+                         int task_id, MainScreen* owner):
+Graph_lib::Button(xy, w, h, deadline, &DeadlButton::callback_dl),
+task_id(task_id), owner(owner)
 {}
 
 void DeadlButton::callback_dl(Graph_lib::Address, Graph_lib::Address ptr)
@@ -11,20 +14,6 @@ void DeadlButton::callback_dl(Graph_lib::Address, Graph_lib::Address ptr)
 
 void DeadlButton::on_click_dl()
 {
-    // Карточки дедлайнов пока не подключены.
+    // Открываем меню задачи. После него возвращаемся на главный экран.
+    owner->open_record_menu(task_id, true, owner);
 }
-
-RightPanel::RightPanel(int num_dead):
-count_of_deadline(num_dead)
-{}
-
-int RightPanel::get_number_deadline()
-{
-    return count_of_deadline;
-}
-
-void RightPanel::set_number_deadline(int count_dl)
-{
-    count_of_deadline = count_dl;
-}
-

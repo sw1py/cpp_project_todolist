@@ -1,6 +1,8 @@
 #include <sstream>
 #include <string>
 #include <FL/Fl_Browser.H>
+#include <FL/Fl_Check_Button.H>
+#include <FL/Fl_Choice.H>
 
 #include "GUI.h"
 
@@ -95,6 +97,75 @@ void List_box::clear()
 {
   reference_to<Fl_Browser>(pw).clear();
   record_numbers.clear();
+}
+
+void Choice_box::attach(Window& win)
+{
+  pw = new Fl_Choice{loc.x, loc.y, width, height};
+  own = &win;
+}
+
+void Choice_box::add_line(const std::string& text)
+{
+  // В меню FLTK символы / \ & _ служебные, поэтому ставим перед ними обратную косую черту.
+  std::string safe_text;
+  for (char c : text)
+  {
+    if (c == '/' || c == '\\' || c == '&' || c == '_')
+      safe_text += '\\';
+    safe_text += c;
+  }
+  lines.push_back(text);
+  reference_to<Fl_Choice>(pw).add(safe_text.c_str());
+}
+
+void Choice_box::select(int index)
+{
+  if (index >= 0 && index < static_cast<int>(lines.size()))
+    reference_to<Fl_Choice>(pw).value(index);
+}
+
+int Choice_box::selected_index()
+{
+  const int index = reference_to<Fl_Choice>(pw).value();
+  if (index < 0 || index >= static_cast<int>(lines.size()))
+    return -1;
+
+  return index;
+}
+
+std::string Choice_box::get_string()
+{
+  const int index = selected_index();
+  if (index < 0)
+    return "";
+
+  return lines[index];
+}
+
+void Choice_box::clear()
+{
+  reference_to<Fl_Choice>(pw).clear();
+  lines.clear();
+}
+
+void Check_box::attach(Window& win)
+{
+  pw = new Fl_Check_Button{loc.x, loc.y, width, height};
+  pw->copy_label(label.c_str());
+  if (do_it)
+    pw->callback(reinterpret_cast<Fl_Callback*>(do_it), this);
+  own = &win;
+}
+
+bool Check_box::is_checked()
+{
+  return reference_to<Fl_Check_Button>(pw).value() != 0;
+}
+
+void Check_box::set_checked(bool value)
+{
+  reference_to<Fl_Check_Button>(pw).value(value ? 1 : 0);
 }
 
 int Menu::attach(Button& b)

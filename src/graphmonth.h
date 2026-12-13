@@ -11,9 +11,8 @@ class GraphMonth
 {
 public:
 
-    GraphMonth(new_Date ld); //может быть поменять на константные штуки
+    GraphMonth(new_Date ld);
     void set_date(const new_Date& date);
-    void set_month_format(MonthInfo form);
     MonthInfo get_month_format();
 
     Graph_lib::Text month_name_graph;
@@ -21,7 +20,7 @@ public:
 private:
     new_Date local_date;
 
-    MonthInfo our_form; //тоже быть может поменять на константные штуки
+    MonthInfo our_form;
 };
 
 class MonthButton : public Graph_lib::Button

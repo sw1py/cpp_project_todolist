@@ -20,11 +20,6 @@ MonthInfo GraphMonth::get_month_format()
     return our_form;
 }
 
-void GraphMonth::set_month_format(MonthInfo form)
-{
-    our_form = form;
-}
-
 MonthButton::MonthButton(Graph_lib::Point position, const std::string& label, int step, MainScreen& owner)
     : Button(position, CalStyle::month_button_w, CalStyle::month_button_h, label, click),
       step(step), owner(owner)

@@ -16,9 +16,6 @@ public:
     virtual void detach_from() = 0;
     
     virtual void refresh() = 0;
-
-protected:
-
 };
 
 
